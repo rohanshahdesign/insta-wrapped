@@ -1,0 +1,734 @@
+/**
+ * Pipeline steps 8–10 (PRD §11): date-range filtering, metric calculation and
+ * session detection. Produces everything the story cards render, plus a
+ * provenance record (MetricResult) for every number shown.
+ */
+import type {
+  ActivityEvent,
+  AnalysisSettings,
+  CategoryKey,
+  DetectedSession,
+  MetricResult,
+  ParsedExport,
+} from "../types";
+import {
+  CARD_THRESHOLDS,
+  DOOMSCROLL_RULE,
+  INTERACTION_WEIGHTS,
+  PARSER_VERSION,
+  SESSION_RULE_VERSION,
+} from "../config/rules";
+import {
+  MONTHS_LONG,
+  MONTHS_SHORT,
+  WEEKDAYS_LONG,
+  addDays,
+  daysBetween,
+  formatDayKey,
+  formatDuration,
+  formatHour,
+  makeLocalizer,
+  type LocalParts,
+} from "./time";
+import { detectSessions, isDoomscroll, median } from "./sessions";
+import { pickArchetype, type Archetype } from "./personality";
+
+/** Interaction categories: things the user actively did to content. */
+export const INTERACTION_CATEGORIES: CategoryKey[] = [
+  "likes_posts",
+  "likes_comments",
+  "comments",
+  "saved",
+  "story_interactions",
+];
+
+export interface Bucket {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export interface CreatorRank {
+  username: string;
+  score: number;
+  likes: number;
+  comments: number;
+  saves: number;
+  story: number;
+}
+
+export interface Moment {
+  ts: number;
+  dayKey: string;
+  label: string; // "March 3, 2026 · 9:41 PM"
+  eventType: ActivityEvent["eventType"];
+  username: string | null;
+}
+
+export interface ReelsReport {
+  events: number;
+  coverageStart: string;
+  coverageEnd: string;
+  coverageDays: number;
+  activeDays: number;
+  isRecentOnly: boolean;
+  byHour: number[];
+  byWeekday: number[];
+  peakDay: Bucket;
+  peakHour: number;
+  peakMonth: Bucket | null;
+  lateNightEvents: number;
+  lateNightShare: number;
+  topAuthors: { username: string; count: number }[];
+  authorsIdentified: number;
+  sessions: {
+    count: number;
+    medianEvents: number;
+    longestBySpan: DetectedSession & { label: string };
+    longestByEvents: DetectedSession & { label: string };
+    afterMidnight: number;
+    doomscrolls: number;
+    gapMinutes: number;
+  } | null;
+}
+
+export interface WrappedData {
+  settings: AnalysisSettings;
+  periodLabel: string;
+  periodTitle: string;
+  startKey: string;
+  endKey: string;
+  daysInPeriod: number;
+  available: Record<CategoryKey, boolean>;
+  counts: Record<
+    | "likes"
+    | "commentLikes"
+    | "comments"
+    | "saves"
+    | "storyInteractions"
+    | "newFollows"
+    | "searches"
+    | "watchEvents"
+    | "postsViewed"
+    | "postsShared"
+    | "reelsShared"
+    | "storiesShared",
+    number | null
+  >;
+  totalInteractions: number;
+  timeline: { unit: "month" | "year"; buckets: Bucket[] };
+  heatmap: { startKey: string; days: { key: string; count: number }[] } | null;
+  weekday: number[]; // Sun..Sat
+  hours: number[];
+  peaks: { month: Bucket | null; weekday: { index: number; label: string; count: number } | null; hour: number | null; day: Bucket | null };
+  weekdayAvg: number;
+  weekendAvg: number;
+  activeDays: number;
+  longestStreak: number;
+  lateNightShare: number | null;
+  first: Moment | null;
+  last: Moment | null;
+  topCreators: CreatorRank[];
+  distinctAccounts: number;
+  saved: {
+    count: number;
+    topCreators: { username: string; count: number }[];
+    identifiedShare: number;
+    oldestEver: Moment | null;
+    busiestMonth: Bucket | null;
+  } | null;
+  follows: { count: number; firstInPeriod: Moment | null } | null;
+  reels: ReelsReport | null;
+  personality: { primary: Archetype; all: Archetype[]; ruleVersion: string };
+  metrics: MetricResult[];
+  parserVersion: string;
+}
+
+export interface PeriodBounds {
+  startKey: string;
+  endKey: string;
+  label: string;
+  title: string;
+}
+
+export function resolvePeriod(parsed: ParsedExport, settings: AnalysisSettings): PeriodBounds {
+  const local = makeLocalizer(settings.timeZone);
+  const p = settings.period;
+  if (p.kind === "year") {
+    return {
+      startKey: `${p.year}-01-01`,
+      endKey: `${p.year}-12-31`,
+      label: String(p.year),
+      title: `Your ${p.year} on Instagram`,
+    };
+  }
+  if (p.kind === "custom") {
+    return {
+      startKey: p.start,
+      endKey: p.end,
+      label: `${formatDayKey(p.start, { year: true })} – ${formatDayKey(p.end, { year: true })}`,
+      title: "Your Instagram, decoded",
+    };
+  }
+  const first = parsed.firstTimestamp ? local(parsed.firstTimestamp).dayKey : "2010-10-06";
+  const last = parsed.lastTimestamp ? local(parsed.lastTimestamp).dayKey : first;
+  return {
+    startKey: first,
+    endKey: last,
+    label: `${first.slice(0, 4)}–${last.slice(0, 4)}`,
+    title: "Your whole Instagram story",
+  };
+}
+
+/** Years that contain at least one interaction, most recent first. */
+export function availableYears(parsed: ParsedExport, timeZone: string): { year: number; events: number }[] {
+  const local = makeLocalizer(timeZone);
+  const counts = new Map<number, number>();
+  for (const e of parsed.events) {
+    if (!INTERACTION_CATEGORIES.includes(e.category) && e.category !== "watch_videos") continue;
+    const y = local(e.timestampUtc).year;
+    counts.set(y, (counts.get(y) ?? 0) + 1);
+  }
+  return [...counts.entries()].map(([year, events]) => ({ year, events })).sort((a, b) => b.year - a.year);
+}
+
+function topEntries(map: Map<string, number>, n: number) {
+  return [...map.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, n)
+    .map(([username, count]) => ({ username, count }));
+}
+
+function argmax(arr: number[]): number {
+  let best = -1;
+  let bestV = -Infinity;
+  arr.forEach((v, i) => {
+    if (v > bestV) {
+      bestV = v;
+      best = i;
+    }
+  });
+  return bestV > 0 ? best : -1;
+}
+
+function momentLabel(p: LocalParts) {
+  const h12 = p.hour % 12 === 0 ? 12 : p.hour % 12;
+  return `${MONTHS_LONG[p.month]} ${p.day}, ${p.year} · ${h12}:${String(p.minute).padStart(2, "0")} ${p.hour < 12 ? "AM" : "PM"}`;
+}
+
+export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): WrappedData {
+  const local = makeLocalizer(settings.timeZone);
+  const period = resolvePeriod(parsed, settings);
+  const { startKey, endKey } = period;
+  const daysInPeriod = daysBetween(startKey, endKey) + 1;
+  const inLate = (h: number) =>
+    settings.lateNightStartHour <= settings.lateNightEndHour
+      ? h >= settings.lateNightStartHour && h < settings.lateNightEndHour
+      : h >= settings.lateNightStartHour || h < settings.lateNightEndHour;
+  const lateLabel = `${formatHour(settings.lateNightStartHour)}–${formatHour(settings.lateNightEndHour)}`;
+
+  const available = Object.fromEntries(parsed.coverage.map((c) => [c.key, c.found])) as Record<
+    CategoryKey,
+    boolean
+  >;
+
+  // Filter + localize once.
+  const rows: { e: ActivityEvent; p: LocalParts }[] = [];
+  for (const e of parsed.events) {
+    const p = local(e.timestampUtc);
+    if (p.dayKey >= startKey && p.dayKey <= endKey) rows.push({ e, p });
+  }
+
+  const countCat = (k: CategoryKey) => (available[k] ? rows.filter((r) => r.e.category === k).length : null);
+  const counts: WrappedData["counts"] = {
+    likes: countCat("likes_posts"),
+    commentLikes: countCat("likes_comments"),
+    comments: countCat("comments"),
+    saves: countCat("saved"),
+    storyInteractions: countCat("story_interactions"),
+    newFollows: countCat("following"),
+    searches: countCat("searches"),
+    watchEvents: countCat("watch_videos"),
+    postsViewed: countCat("posts_viewed"),
+    postsShared: countCat("own_posts"),
+    reelsShared: countCat("own_reels"),
+    storiesShared: countCat("own_stories"),
+  };
+
+  const interactions = rows.filter((r) => INTERACTION_CATEGORIES.includes(r.e.category));
+  const totalInteractions = interactions.length;
+
+  // ── Rhythm ──
+  const weekday = new Array(7).fill(0);
+  const hours = new Array(24).fill(0);
+  const byDay = new Map<string, number>();
+  const byMonth = new Map<string, number>();
+  let late = 0;
+  for (const { p } of interactions) {
+    weekday[p.weekday]++;
+    hours[p.hour]++;
+    byDay.set(p.dayKey, (byDay.get(p.dayKey) ?? 0) + 1);
+    byMonth.set(p.monthKey, (byMonth.get(p.monthKey) ?? 0) + 1);
+    if (inLate(p.hour)) late++;
+  }
+
+  // Timeline buckets
+  const months: string[] = [];
+  {
+    let y = Number(startKey.slice(0, 4));
+    let m = Number(startKey.slice(5, 7)) - 1;
+    const endY = Number(endKey.slice(0, 4));
+    const endM = Number(endKey.slice(5, 7)) - 1;
+    while (y < endY || (y === endY && m <= endM)) {
+      months.push(`${y}-${String(m + 1).padStart(2, "0")}`);
+      m++;
+      if (m === 12) {
+        m = 0;
+        y++;
+      }
+    }
+  }
+  let timeline: WrappedData["timeline"];
+  if (months.length <= 24) {
+    timeline = {
+      unit: "month",
+      buckets: months.map((k) => ({
+        key: k,
+        label: MONTHS_SHORT[Number(k.slice(5, 7)) - 1],
+        count: byMonth.get(k) ?? 0,
+      })),
+    };
+  } else {
+    const byYear = new Map<string, number>();
+    for (const k of months) byYear.set(k.slice(0, 4), (byYear.get(k.slice(0, 4)) ?? 0) + (byMonth.get(k) ?? 0));
+    timeline = {
+      unit: "year",
+      buckets: [...byYear.entries()].map(([k, count]) => ({ key: k, label: `’${k.slice(2)}`, count })),
+    };
+  }
+
+  const heatmap =
+    daysInPeriod <= 371
+      ? {
+          startKey,
+          days: Array.from({ length: daysInPeriod }, (_, i) => {
+            const key = addDays(startKey, i);
+            return { key, count: byDay.get(key) ?? 0 };
+          }),
+        }
+      : null;
+
+  const monthIdx = argmax(months.map((k) => byMonth.get(k) ?? 0));
+  const peakMonth =
+    monthIdx >= 0
+      ? {
+          key: months[monthIdx],
+          label: `${MONTHS_LONG[Number(months[monthIdx].slice(5, 7)) - 1]}${months.length > 12 ? ` ${months[monthIdx].slice(0, 4)}` : ""}`,
+          count: byMonth.get(months[monthIdx])!,
+        }
+      : null;
+  const wdIdx = argmax(weekday);
+  const hourIdx = argmax(hours);
+  let peakDay: Bucket | null = null;
+  for (const [k, c] of byDay) {
+    if (!peakDay || c > peakDay.count) peakDay = { key: k, label: formatDayKey(k), count: c };
+  }
+
+  // weekday vs weekend averages per calendar day in period
+  let wdDays = 0;
+  let weDays = 0;
+  let wdCount = 0;
+  let weCount = 0;
+  for (let i = 0; i < Math.min(daysInPeriod, 6000); i++) {
+    const key = addDays(startKey, i);
+    const dow = new Date(key + "T00:00:00Z").getUTCDay();
+    const c = byDay.get(key) ?? 0;
+    if (dow === 0 || dow === 6) {
+      weDays++;
+      weCount += c;
+    } else {
+      wdDays++;
+      wdCount += c;
+    }
+  }
+
+  // Longest streak of consecutive active days
+  let longestStreak = 0;
+  {
+    const keys = [...byDay.keys()].sort();
+    let run = 0;
+    let prev: string | null = null;
+    for (const k of keys) {
+      run = prev && addDays(prev, 1) === k ? run + 1 : 1;
+      longestStreak = Math.max(longestStreak, run);
+      prev = k;
+    }
+  }
+
+  const toMoment = (r: { e: ActivityEvent; p: LocalParts }): Moment => ({
+    ts: r.e.timestampUtc,
+    dayKey: r.p.dayKey,
+    label: momentLabel(r.p),
+    eventType: r.e.eventType,
+    username: r.e.targetUsername,
+  });
+
+  // ── Creators ──
+  const creators = new Map<string, CreatorRank>();
+  const distinct = new Set<string>();
+  for (const { e } of interactions) {
+    if (!e.targetUsername) continue;
+    distinct.add(e.targetUsername);
+    if (e.eventType === "comment_like") continue; // target is the comment's author; semantics differ
+    const c =
+      creators.get(e.targetUsername) ??
+      { username: e.targetUsername, score: 0, likes: 0, comments: 0, saves: 0, story: 0 };
+    if (e.eventType === "like") {
+      c.likes++;
+      c.score += INTERACTION_WEIGHTS.like;
+    } else if (e.eventType === "comment") {
+      c.comments++;
+      c.score += INTERACTION_WEIGHTS.comment;
+    } else if (e.eventType === "save") {
+      c.saves++;
+      c.score += INTERACTION_WEIGHTS.save;
+    } else if (e.eventType === "story_interaction") {
+      c.story++;
+      c.score += INTERACTION_WEIGHTS.story_interaction;
+    }
+    creators.set(e.targetUsername, c);
+  }
+  const ranked = [...creators.values()]
+    .filter((c) => c.score >= 2)
+    .sort((a, b) => b.score - a.score || a.username.localeCompare(b.username));
+  const topCreators = ranked.length >= CARD_THRESHOLDS.minAccountsForRanking ? ranked.slice(0, 5) : [];
+
+  // ── Saved ──
+  let saved: WrappedData["saved"] = null;
+  if (available.saved) {
+    const savedRows = rows.filter((r) => r.e.category === "saved");
+    const m = new Map<string, number>();
+    const bm = new Map<string, number>();
+    for (const r of savedRows) {
+      if (r.e.targetUsername) m.set(r.e.targetUsername, (m.get(r.e.targetUsername) ?? 0) + 1);
+      bm.set(r.p.monthKey, (bm.get(r.p.monthKey) ?? 0) + 1);
+    }
+    const oldest = parsed.events.find((e) => e.category === "saved");
+    const busiest = [...bm.entries()].sort((a, b) => b[1] - a[1])[0];
+    saved = {
+      count: savedRows.length,
+      topCreators: topEntries(m, 3),
+      identifiedShare: savedRows.length ? [...m.values()].reduce((a, b) => a + b, 0) / savedRows.length : 0,
+      oldestEver: oldest ? toMoment({ e: oldest, p: local(oldest.timestampUtc) }) : null,
+      busiestMonth: busiest
+        ? { key: busiest[0], label: MONTHS_LONG[Number(busiest[0].slice(5, 7)) - 1], count: busiest[1] }
+        : null,
+    };
+  }
+
+  // ── Follows ──
+  let follows: WrappedData["follows"] = null;
+  if (available.following) {
+    const f = rows.filter((r) => r.e.category === "following");
+    follows = { count: f.length, firstInPeriod: f[0] ? toMoment(f[0]) : null };
+  }
+
+  // ── Reels ──
+  let reels: ReelsReport | null = null;
+  const watchRows = rows.filter((r) => r.e.category === "watch_videos");
+  if (watchRows.length) {
+    const byHour = new Array(24).fill(0);
+    const byWd = new Array(7).fill(0);
+    const days = new Map<string, number>();
+    const wMonths = new Map<string, number>();
+    const authors = new Map<string, number>();
+    let wLate = 0;
+    for (const { e, p } of watchRows) {
+      byHour[p.hour]++;
+      byWd[p.weekday]++;
+      days.set(p.dayKey, (days.get(p.dayKey) ?? 0) + 1);
+      wMonths.set(p.monthKey, (wMonths.get(p.monthKey) ?? 0) + 1);
+      if (inLate(p.hour)) wLate++;
+      if (e.targetUsername) authors.set(e.targetUsername, (authors.get(e.targetUsername) ?? 0) + 1);
+    }
+    const covStart = watchRows[0].p.dayKey;
+    const covEnd = watchRows.at(-1)!.p.dayKey;
+    const coverageDays = daysBetween(covStart, covEnd) + 1;
+    const pd = [...days.entries()].sort((a, b) => b[1] - a[1])[0];
+    const pm = [...wMonths.entries()].sort((a, b) => b[1] - a[1])[0];
+    const sessions = detectSessions(
+      watchRows.map((r) => r.e.timestampUtc),
+      settings.sessionGapMinutes,
+    );
+    const describe = (s: DetectedSession) => {
+      const a = local(s.start);
+      return { ...s, label: momentLabel(a) };
+    };
+    reels = {
+      events: watchRows.length,
+      coverageStart: covStart,
+      coverageEnd: covEnd,
+      coverageDays,
+      activeDays: days.size,
+      isRecentOnly: coverageDays < CARD_THRESHOLDS.fullYearWatchCoverageDays,
+      byHour,
+      byWeekday: byWd,
+      peakDay: { key: pd[0], label: formatDayKey(pd[0]), count: pd[1] },
+      peakHour: argmax(byHour),
+      peakMonth:
+        wMonths.size > 1 ? { key: pm[0], label: MONTHS_LONG[Number(pm[0].slice(5, 7)) - 1], count: pm[1] } : null,
+      lateNightEvents: wLate,
+      lateNightShare: wLate / watchRows.length,
+      topAuthors: topEntries(authors, 3),
+      authorsIdentified: [...authors.values()].reduce((a, b) => a + b, 0),
+      sessions: sessions.length
+        ? {
+            count: sessions.length,
+            medianEvents: median(sessions.map((s) => s.eventCount)),
+            longestBySpan: describe([...sessions].sort((a, b) => b.spanSeconds - a.spanSeconds)[0]),
+            longestByEvents: describe([...sessions].sort((a, b) => b.eventCount - a.eventCount)[0]),
+            afterMidnight: sessions.filter((s) => inLate(local(s.start).hour)).length,
+            doomscrolls: sessions.filter(isDoomscroll).length,
+            gapMinutes: settings.sessionGapMinutes,
+          }
+        : null,
+    };
+  }
+
+  const lateNightShare = totalInteractions ? late / totalInteractions : null;
+  const watchPerDay = reels ? reels.events / Math.max(reels.activeDays, 1) : null;
+  const personality = pickArchetype({
+    interactions: totalInteractions,
+    likes: counts.likes,
+    comments: counts.comments,
+    saves: counts.saves,
+    storyInteractions: counts.storyInteractions,
+    distinctAccounts: distinct.size,
+    lateNightShare,
+    watchEventsPerDay: watchPerDay,
+    passiveViews:
+      counts.watchEvents === null && counts.postsViewed === null
+        ? null
+        : (counts.watchEvents ?? 0) + (counts.postsViewed ?? 0),
+  });
+
+  const first = interactions[0] ? toMoment(interactions[0]) : null;
+  const last = interactions.at(-1) ? toMoment(interactions.at(-1)!) : null;
+
+  // ── Provenance ──
+  const metrics: MetricResult[] = [];
+  const add = (m: Omit<MetricResult, "periodStart" | "periodEnd">) =>
+    metrics.push({ ...m, periodStart: startKey, periodEnd: endKey });
+  const na = "Not available in this export";
+  const countMetric = (key: string, label: string, v: number | null, cat: CategoryKey, caveat: string) =>
+    add({
+      key,
+      label,
+      value: v,
+      display: v === null ? na : v.toLocaleString(),
+      sourceCategories: [cat],
+      calculation: `Count of ${label.toLowerCase()} records with a valid timestamp in the selected period, after removing exact duplicates.`,
+      coverageNote: caveat,
+      kind: "measured",
+      confidence: "high",
+    });
+
+  countMetric("likes_given", "Likes given", counts.likes, "likes_posts", "Depends on export coverage; posts deleted by their owners may be missing.");
+  countMetric("comment_likes", "Comments liked", counts.commentLikes, "likes_comments", "Depends on export coverage.");
+  countMetric("comments_made", "Comments made", counts.comments, "comments", "Deleted or unavailable comments may be absent.");
+  countMetric("saves", "Posts saved", counts.saves, "saved", "Only items still saved at export time are included; the creator may not be identifiable.");
+  countMetric("story_interactions", "Story interactions", counts.storyInteractions, "story_interactions", "Includes story likes, polls, quizzes, sliders and questions where present.");
+  countMetric("new_follows", "Accounts followed", counts.newFollows, "following", "Only accounts you still follow at export time — unfollowed accounts don’t appear.");
+  countMetric("watch_events", "Video/Reel watch records", counts.watchEvents, "watch_videos", "Not necessarily unique Reels or completed views; history usually covers only a recent window.");
+  add({
+    key: "total_interactions",
+    label: "Total recorded interactions",
+    value: totalInteractions,
+    display: totalInteractions.toLocaleString(),
+    sourceCategories: INTERACTION_CATEGORIES.filter((c) => available[c]),
+    calculation: "Likes + comment likes + comments + saves + story interactions in the period. Watch history, follows and searches are not counted as interactions.",
+    coverageNote: "Missing categories contribute nothing; that is not the same as zero activity.",
+    kind: "measured",
+    confidence: "high",
+  });
+  if (peakMonth)
+    add({
+      key: "most_active_month",
+      label: "Most active month",
+      value: peakMonth.key,
+      display: peakMonth.label,
+      sourceCategories: INTERACTION_CATEGORIES,
+      calculation: "Calendar month (in your chosen timezone) with the most recorded interactions.",
+      coverageNote: "Depends on which interaction types are in the export.",
+      kind: "measured",
+      confidence: "high",
+    });
+  if (hourIdx >= 0)
+    add({
+      key: "peak_hour",
+      label: "Peak activity hour",
+      value: hourIdx,
+      display: formatHour(hourIdx),
+      sourceCategories: INTERACTION_CATEGORIES,
+      calculation: `Hour of day with the most recorded interactions, in ${settings.timeZone}.`,
+      coverageNote: "Change the timezone in settings if this looks shifted.",
+      kind: "measured",
+      confidence: "high",
+    });
+  if (wdIdx >= 0)
+    add({
+      key: "peak_weekday",
+      label: "Most active day of the week",
+      value: wdIdx,
+      display: WEEKDAYS_LONG[wdIdx],
+      sourceCategories: INTERACTION_CATEGORIES,
+      calculation: `Day of week with the most recorded interactions, in ${settings.timeZone}.`,
+      coverageNote: "",
+      kind: "measured",
+      confidence: "high",
+    });
+  if (lateNightShare !== null)
+    add({
+      key: "late_night_share",
+      label: "Late-night share",
+      value: lateNightShare,
+      display: `${Math.round(lateNightShare * 100)}%`,
+      sourceCategories: INTERACTION_CATEGORIES,
+      calculation: `Interactions between ${lateLabel} divided by all interactions in the period.`,
+      coverageNote: "Depends on timezone and coverage.",
+      kind: "derived",
+      confidence: "medium",
+    });
+  add({
+    key: "longest_streak",
+    label: "Longest daily streak",
+    value: longestStreak,
+    display: `${longestStreak} days`,
+    sourceCategories: INTERACTION_CATEGORIES,
+    calculation: "Most consecutive calendar days with at least one recorded interaction.",
+    coverageNote: "",
+    kind: "derived",
+    confidence: "high",
+  });
+  if (topCreators.length)
+    add({
+      key: "top_creator",
+      label: "Top creator",
+      value: topCreators[0].username,
+      display: `@${topCreators[0].username}`,
+      sourceCategories: ["likes_posts", "comments", "saved", "story_interactions"],
+      calculation: `Score = like × ${INTERACTION_WEIGHTS.like} + comment × ${INTERACTION_WEIGHTS.comment} + save × ${INTERACTION_WEIGHTS.save} + story interaction × ${INTERACTION_WEIGHTS.story_interaction}. Weights are product choices, not Instagram’s. Records without an identifiable account are excluded.`,
+      coverageNote: "Usernames may be historical and may no longer resolve.",
+      kind: "derived",
+      confidence: "medium",
+    });
+  add({
+    key: "distinct_accounts",
+    label: "Different accounts interacted with",
+    value: distinct.size,
+    display: distinct.size.toLocaleString(),
+    sourceCategories: INTERACTION_CATEGORIES,
+    calculation: "Unique account usernames attached to interaction records in the period.",
+    coverageNote: "Records without account metadata are not counted.",
+    kind: "measured",
+    confidence: "medium",
+  });
+  if (reels) {
+    add({
+      key: "watch_coverage",
+      label: "Watch-history coverage",
+      value: reels.coverageDays,
+      display: `${formatDayKey(reels.coverageStart, { year: true })} – ${formatDayKey(reels.coverageEnd, { year: true })}`,
+      sourceCategories: ["watch_videos"],
+      calculation: "First and last watch-history record within the selected period.",
+      coverageNote: reels.isRecentOnly
+        ? "Instagram only included a recent window of watch history, so Reels cards describe that window — they are not extrapolated to the full period."
+        : "",
+      kind: "measured",
+      confidence: "high",
+    });
+    if (reels.sessions) {
+      add({
+        key: "session_count",
+        label: "Detected viewing sessions",
+        value: reels.sessions.count,
+        display: reels.sessions.count.toLocaleString(),
+        sourceCategories: ["watch_videos"],
+        calculation: `Watch records sorted by time; a new session starts when the gap to the previous record exceeds ${settings.sessionGapMinutes} min (rule ${SESSION_RULE_VERSION}).`,
+        coverageNote: "A derived estimate — not Instagram’s own idea of a session.",
+        kind: "derived",
+        confidence: "medium",
+      });
+      add({
+        key: "longest_session_span",
+        label: "Longest session span",
+        value: reels.sessions.longestBySpan.spanSeconds,
+        display: formatDuration(reels.sessions.longestBySpan.spanSeconds),
+        sourceCategories: ["watch_videos"],
+        calculation: "Time between the first and last watch record in the longest detected session.",
+        coverageNote: "Session span is NOT watch time or screen time: it includes gaps between records and can’t tell whether you were actually watching.",
+        kind: "derived",
+        confidence: "low",
+      });
+      add({
+        key: "doomscroll_sessions",
+        label: "Doomscroll sessions",
+        value: reels.sessions.doomscrolls,
+        display: reels.sessions.doomscrolls.toLocaleString(),
+        sourceCategories: ["watch_videos"],
+        calculation: `Detected sessions with ≥ ${DOOMSCROLL_RULE.minEvents} watch records, or a span ≥ ${DOOMSCROLL_RULE.minSpanMinutes} min with ≥ ${DOOMSCROLL_RULE.minEventsForSpanRule} records.`,
+        coverageNote: "A playful product heuristic, not a clinical definition.",
+        kind: "playful",
+        confidence: "low",
+      });
+    }
+  }
+  add({
+    key: "personality",
+    label: "Instagram personality",
+    value: personality.primary.key,
+    display: personality.primary.name,
+    sourceCategories: INTERACTION_CATEGORIES,
+    calculation: personality.primary.rule,
+    coverageNote: "For fun only. Not a psychological assessment.",
+    kind: "playful",
+    confidence: "low",
+  });
+
+  return {
+    settings,
+    periodLabel: period.label,
+    periodTitle: period.title,
+    startKey,
+    endKey,
+    daysInPeriod,
+    available,
+    counts,
+    totalInteractions,
+    timeline,
+    heatmap,
+    weekday,
+    hours,
+    peaks: {
+      month: peakMonth,
+      weekday: wdIdx >= 0 ? { index: wdIdx, label: WEEKDAYS_LONG[wdIdx], count: weekday[wdIdx] } : null,
+      hour: hourIdx >= 0 ? hourIdx : null,
+      day: peakDay,
+    },
+    weekdayAvg: wdDays ? wdCount / wdDays : 0,
+    weekendAvg: weDays ? weCount / weDays : 0,
+    activeDays: byDay.size,
+    longestStreak,
+    lateNightShare,
+    first,
+    last,
+    topCreators,
+    distinctAccounts: distinct.size,
+    saved,
+    follows,
+    reels,
+    personality,
+    metrics,
+    parserVersion: parsed.parserVersion ?? PARSER_VERSION,
+  };
+}

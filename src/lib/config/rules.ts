@@ -1,0 +1,47 @@
+/**
+ * Every product-defined threshold and weight lives here so it can be tuned
+ * against real exports (PRD §7.3, §7.4, §12, §16) without touching logic.
+ */
+
+export const PARSER_VERSION = "ig-export-parser/1.0.0";
+export const SESSION_RULE_VERSION = "gap-session/1.0.0";
+export const PERSONALITY_RULE_VERSION = "archetypes/1.0.0";
+
+export const DEFAULT_SESSION_GAP_MINUTES = 5;
+export const DEFAULT_LATE_NIGHT = { startHour: 0, endHour: 5 } as const;
+
+/** A "doomscroll" session: product heuristic, not a clinical definition. */
+export const DOOMSCROLL_RULE = {
+  minEvents: 10,
+  minSpanMinutes: 20,
+  minEventsForSpanRule: 5,
+} as const;
+
+/** Combined "top creator" score weights. Product choices, not Instagram's. */
+export const INTERACTION_WEIGHTS = {
+  like: 1,
+  comment: 3,
+  save: 2,
+  story_interaction: 1,
+} as const;
+
+/** Minimum evidence before a card is shown (PRD §16 mitigation). */
+export const CARD_THRESHOLDS = {
+  minInteractionsForRecap: 10,
+  minAccountsForRanking: 3,
+  minSavesForSavedCard: 5,
+  minWatchEventsForReels: 20,
+  minSessionsForDoomscroll: 3,
+  /** Watch coverage shorter than this is labelled "Recent Reels activity". */
+  fullYearWatchCoverageDays: 300,
+} as const;
+
+/** Upload validation limits. Only JSON entries are ever decompressed. */
+export const UPLOAD_LIMITS = {
+  maxArchiveBytes: 20 * 1024 ** 3, // 20 GB: we read only the ZIP index and JSON entries
+  maxJsonEntryBytes: 512 * 1024 ** 2,
+  maxTotalJsonBytes: 2 * 1024 ** 3,
+} as const;
+
+/** Instagram launched 6 Oct 2010; anything earlier is not a real activity timestamp. */
+export const MIN_VALID_TIMESTAMP_MS = Date.UTC(2010, 9, 1);
