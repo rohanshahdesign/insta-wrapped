@@ -1,0 +1,859 @@
+"use client";
+
+import { animate, motion, useReducedMotion, type Variants } from "motion/react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import type { WrappedData } from "@/lib/analysis/wrapped";
+import type { CardId } from "@/lib/story/cards";
+import { INTERACTION_WEIGHTS, DOOMSCROLL_RULE } from "@/lib/config/rules";
+import { MONTHS_SHORT, formatDayKey, formatDuration, formatHour } from "@/lib/analysis/time";
+import "./cards.css";
+
+export interface CardProps {
+  w: WrappedData;
+  /** The card is on screen: play its entrance. */
+  active: boolean;
+  /** Render the final state with no motion (thumbnails, image export). */
+  still?: boolean;
+  /** Username formatter — applies redaction when enabled. */
+  name: (u: string) => string;
+}
+
+const EASE = [0.16, 1, 0.3, 1] as const;
+const fmt = (n: number) => n.toLocaleString("en-US");
+
+// ───────────────────────── motion primitives ─────────────────────────
+
+const stagger: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.09, delayChildren: 0.15 } },
+};
+
+const rise: Variants = {
+  hidden: { opacity: 0, y: 34, filter: "blur(6px)" },
+  show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.95, ease: EASE } },
+};
+
+const fade: Variants = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { duration: 1.2, ease: EASE } },
+};
+
+const growY = (i: number): Variants => ({
+  hidden: { scaleY: 0 },
+  show: { scaleY: 1, transition: { duration: 0.9, ease: EASE, delay: 0.35 + i * 0.045 } },
+});
+
+const growX = (i: number): Variants => ({
+  hidden: { scaleX: 0 },
+  show: { scaleX: 1, transition: { duration: 1.1, ease: EASE, delay: 0.5 + i * 0.08 } },
+});
+
+function Shell({
+  className,
+  active,
+  still,
+  children,
+  art,
+  style,
+}: {
+  className: string;
+  active: boolean;
+  still?: boolean;
+  children: ReactNode;
+  art?: ReactNode;
+  style?: CSSProperties;
+}) {
+  return (
+    <motion.div
+      className={`card ${className}`}
+      style={style}
+      initial={still ? false : "hidden"}
+      animate={active || still ? "show" : "hidden"}
+      variants={stagger}
+    >
+      {art}
+      <motion.div className="card__inner" variants={stagger}>
+        {children}
+      </motion.div>
+    </motion.div>
+  );
+}
+
+function Head({ left, right }: { left: string; right: string }) {
+  return (
+    <motion.div className="card__head" variants={fade}>
+      <span>{left}</span>
+      <span>{right}</span>
+    </motion.div>
+  );
+}
+
+function Foot({ children }: { children?: ReactNode }) {
+  return (
+    <motion.div className="card__foot" variants={fade}>
+      <p>{children}</p>
+      <span className="card__mark">
+        <i />
+        Wrapped
+      </span>
+    </motion.div>
+  );
+}
+
+function CountUp({
+  value,
+  active,
+  still,
+  format = fmt,
+  duration = 1.8,
+}: {
+  value: number;
+  active: boolean;
+  still?: boolean;
+  format?: (n: number) => string;
+  duration?: number;
+}) {
+  const reduce = useReducedMotion();
+  const instant = still || reduce;
+  const [v, setV] = useState(instant ? value : 0);
+  useEffect(() => {
+    if (instant) {
+      setV(value);
+      return;
+    }
+    if (!active) {
+      setV(0);
+      return;
+    }
+    const c = animate(0, value, { duration, ease: EASE, delay: 0.25, onUpdate: (x) => setV(x) });
+    return () => c.stop();
+  }, [active, instant, value, duration]);
+  return <span className="c-num">{format(Math.round(v))}</span>;
+}
+
+// ───────────────────────── art ─────────────────────────
+
+function Rings({ color, style }: { color: string; style?: CSSProperties }) {
+  return (
+    <svg className="c-art" viewBox="0 0 400 400" style={style} aria-hidden>
+      <g className="spin-slow">
+        {[40, 80, 120, 160, 195].map((r, i) => (
+          <circle
+            key={r}
+            cx="200"
+            cy="200"
+            r={r}
+            fill="none"
+            stroke={color}
+            strokeWidth={i % 2 ? 1 : 1.5}
+            strokeDasharray={i % 2 ? "2 8" : i === 4 ? "60 14" : undefined}
+            opacity={0.55 - i * 0.07}
+          />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+function Burst({ color, rays = 28, style }: { color: string; rays?: number; style?: CSSProperties }) {
+  return (
+    <svg className="c-art" viewBox="-100 -100 200 200" style={style} aria-hidden>
+      <g className="spin-rev">
+        {Array.from({ length: rays }, (_, i) => (
+          <rect key={i} x="-1.6" y="-98" width="3.2" height={i % 2 ? 46 : 66} rx="1.6" fill={color} transform={`rotate(${(360 / rays) * i})`} />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+function Blobs({ colors }: { colors: [string, string, string] }) {
+  return (
+    <>
+      <div className="cover__orb float-y" style={{ width: 280, height: 280, left: -90, top: -40, background: colors[0], opacity: 0.75 }} />
+      <div className="cover__orb float-y" style={{ width: 240, height: 240, right: -100, top: 160, background: colors[1], opacity: 0.6, animationDelay: "-3s" }} />
+      <div className="cover__orb float-y" style={{ width: 200, height: 200, left: 40, bottom: 40, background: colors[2], opacity: 0.35, animationDelay: "-5s" }} />
+    </>
+  );
+}
+
+// ───────────────────────── cards ─────────────────────────
+
+function Cover({ w, active, still }: CardProps) {
+  const short = w.settings.period.kind === "year";
+  return (
+    <Shell
+      className="card--cover"
+      active={active}
+      still={still}
+      art={
+        <>
+          <Blobs colors={["#6c4dff", "#ff4d2e", "#ff8bd1"]} />
+          <Rings color="#f4efe6" style={{ width: 520, height: 520, right: -230, top: -140 }} />
+        </>
+      }
+    >
+      <Head left="Instagram Wrapped" right={w.periodLabel} />
+      <motion.h1 className="c-display cover__title" variants={rise} style={{ fontSize: short ? 104 : 80 }}>
+        {short ? (
+          <>
+            Your
+            <br />
+            {w.periodLabel},
+          </>
+        ) : (
+          <>
+            Your
+            <br />
+            Insta&shy;gram,
+          </>
+        )}
+        <span className="c-serif">decoded.</span>
+      </motion.h1>
+      <motion.p className="cover__sub" variants={rise}>
+        The likes, saves, creators and late-night rabbit holes — told through your own data.
+      </motion.p>
+      <div style={{ height: 34 }} />
+      <Foot>Made on your device. Nothing was uploaded.</Foot>
+    </Shell>
+  );
+}
+
+function BigNumber({ w, active, still }: CardProps) {
+  const rows: { label: string; v: number | null }[] = [
+    { label: "Likes", v: w.counts.likes },
+    { label: "Story reactions & replies", v: w.counts.storyInteractions },
+    { label: "Saves", v: w.counts.saves },
+    { label: "Comment likes", v: w.counts.commentLikes },
+    { label: "Comments", v: w.counts.comments },
+  ];
+  const max = Math.max(1, ...rows.map((r) => r.v ?? 0));
+  const digits = fmt(w.totalInteractions).length;
+  const size = digits <= 3 ? 170 : digits <= 5 ? 132 : digits <= 6 ? 112 : 92;
+  return (
+    <Shell
+      className="card--big"
+      active={active}
+      still={still}
+      art={<Burst color="#170804" style={{ width: 460, height: 460, right: -250, top: -170, opacity: 0.1 }} />}
+    >
+      <Head left="01 · The big number" right={w.periodLabel} />
+      <motion.div className="c-label" variants={rise} style={{ marginTop: 30, color: "#170804" }}>
+        This {w.settings.period.kind === "year" ? "year" : "period"} you made
+      </motion.div>
+      <motion.div className="c-display big__num" variants={rise} style={{ "--size": `${size}px` } as CSSProperties}>
+        <CountUp value={w.totalInteractions} active={active} still={still} />
+      </motion.div>
+      <motion.div className="c-serif big__caption" variants={rise}>
+        recorded interactions.
+      </motion.div>
+      <div className="breakdown">
+        {rows.map((r, i) => (
+          <motion.div className="breakdown__row" key={r.label} variants={rise}>
+            <span>{r.label}</span>
+            {r.v === null ? <span className="na">Not in this export</span> : <span className="v">{fmt(r.v)}</span>}
+            {r.v !== null && (
+              <div className="breakdown__bar">
+                <motion.div variants={growX(i)} style={{ width: `${(r.v / max) * 100}%` }} />
+              </div>
+            )}
+          </motion.div>
+        ))}
+      </div>
+      <Foot>Counted from likes, comments, saves and story interaction records in your export.</Foot>
+    </Shell>
+  );
+}
+
+function Heatmap({ w, active, still }: { w: WrappedData; active: boolean; still?: boolean }) {
+  if (!w.heatmap) return null;
+  const start = new Date(w.heatmap.startKey + "T00:00:00Z").getUTCDay();
+  const max = Math.max(1, ...w.heatmap.days.map((d) => d.count));
+  const cols = Math.ceil((w.heatmap.days.length + start) / 7);
+  const cell = 5;
+  const gap = 0.9;
+  const width = cols * (cell + gap);
+  return (
+    <motion.svg
+      className="heat"
+      viewBox={`0 0 ${width} ${7 * (cell + gap)}`}
+      width="100%"
+      variants={fade}
+      role="img"
+      aria-label="Daily activity heatmap"
+    >
+      {w.heatmap.days.map((d, i) => {
+        const idx = i + start;
+        const x = Math.floor(idx / 7) * (cell + gap);
+        const y = (idx % 7) * (cell + gap);
+        const t = d.count / max;
+        const op = d.count === 0 ? 0.07 : 0.22 + Math.sqrt(t) * 0.78;
+        return (
+          <rect key={d.key} x={x} y={y} width={cell} height={cell} rx={1.2} fill={d.count === 0 ? "#14110d" : "#2f2bff"} opacity={still || active ? op : 0} style={{ transition: still ? undefined : `opacity .6s ${0.6 + (x / width) * 0.9}s` }}>
+            <title>{`${formatDayKey(d.key)}: ${d.count} interactions`}</title>
+          </rect>
+        );
+      })}
+    </motion.svg>
+  );
+}
+
+function Year({ w, active, still }: CardProps) {
+  const b = w.timeline.buckets;
+  const max = Math.max(1, ...b.map((x) => x.count));
+  const peakIdx = b.reduce((best, x, i) => (x.count > b[best].count ? i : best), 0);
+  const peak = w.peaks.month;
+  return (
+    <Shell className="card--year" active={active} still={still}>
+      <Head left="02 · Your year in activity" right={w.periodLabel} />
+      <motion.h2 className="c-display year__title" variants={rise}>
+        {w.timeline.unit === "month" && peak ? (
+          <>
+            {peak.label.split(" ")[0]}
+            <br />
+            <span className="c-serif">ran the show.</span>
+          </>
+        ) : (
+          <>
+            Year by
+            <br />
+            <span className="c-serif">year.</span>
+          </>
+        )}
+      </motion.h2>
+      <motion.p variants={rise} style={{ margin: "10px 0 0", fontSize: 13, lineHeight: 1.4, color: "var(--c-dim)" }}>
+        {peak ? `${fmt(peak.count)} interactions in your busiest ${w.timeline.unit === "month" ? "month" : "stretch"}.` : null}
+      </motion.p>
+      <div className="months" role="img" aria-label="Interactions per month">
+        {b.map((x, i) => (
+          <div className="months__col" key={x.key} title={`${x.label}: ${fmt(x.count)}`}>
+            {i === peakIdx && <motion.span className="months__peak-val" variants={fade}>{fmt(x.count)}</motion.span>}
+            <motion.div
+              className={`months__bar ${i === peakIdx ? "months__bar--peak" : ""}`}
+              style={{ height: `${Math.max(2, (x.count / max) * 100)}%` }}
+              variants={growY(i)}
+            />
+            <span className="months__lbl">{w.timeline.unit === "month" ? MONTHS_SHORT[Number(x.key.slice(5, 7)) - 1][0] : x.label}</span>
+          </div>
+        ))}
+      </div>
+      <Heatmap w={w} active={active} still={still} />
+      <div className="stats3">
+        <motion.div className="stat" variants={rise}>
+          <div className="stat__v">{fmt(w.activeDays)}</div>
+          <div className="stat__l">active days</div>
+        </motion.div>
+        <motion.div className="stat" variants={rise}>
+          <div className="stat__v">{w.longestStreak}</div>
+          <div className="stat__l">day longest streak</div>
+        </motion.div>
+        <motion.div className="stat" variants={rise}>
+          <div className="stat__v">{fmt(w.distinctAccounts)}</div>
+          <div className="stat__l">different accounts</div>
+        </motion.div>
+      </div>
+      <Foot>Days are in {w.settings.timeZone.replace(/_/g, " ")}.</Foot>
+    </Shell>
+  );
+}
+
+function Creators({ w, active, still, name }: CardProps) {
+  return (
+    <Shell
+      className="card--creators"
+      active={active}
+      still={still}
+      art={<Rings color="#d7ff3a" style={{ width: 420, height: 420, right: -210, top: -150 }} />}
+    >
+      <Head left="03 · Top creators" right={w.periodLabel} />
+      <motion.h2 className="c-display creators__title" variants={rise}>
+        Your inner
+        <br />
+        <span className="c-serif">circle.</span>
+      </motion.h2>
+      <div className="ranks">
+        {w.topCreators.map((c, i) => (
+          <motion.div className={`rank ${i === 0 ? "rank--first" : ""}`} key={c.username} variants={rise}>
+            <span className="rank__n">{i + 1}</span>
+            <div style={{ minWidth: 0 }}>
+              <div className="rank__name">@{name(c.username)}</div>
+              <div className="rank__meta">
+                {[c.likes && `${fmt(c.likes)} likes`, c.comments && `${fmt(c.comments)} comments`, c.saves && `${fmt(c.saves)} saves`, c.story && `${fmt(c.story)} story`]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+      <Foot>
+        Ranked by like ×{INTERACTION_WEIGHTS.like}, save ×{INTERACTION_WEIGHTS.save}, comment ×{INTERACTION_WEIGHTS.comment}, story ×
+        {INTERACTION_WEIGHTS.story_interaction}. Our weights, not Instagram’s.
+      </Foot>
+    </Shell>
+  );
+}
+
+function Saved({ w, active, still, name }: CardProps) {
+  const s = w.saved!;
+  const hoursPer = s.count ? (w.daysInPeriod * 24) / s.count : 0;
+  const every =
+    hoursPer < 1 ? `${Math.round(hoursPer * 60)} minutes` : hoursPer < 48 ? `${Math.round(hoursPer)} hours` : `${Math.round(hoursPer / 24)} days`;
+  return (
+    <Shell
+      className="card--saved"
+      active={active}
+      still={still}
+      art={<Burst color="#11140a" rays={18} style={{ width: 380, height: 380, right: -170, bottom: 60, opacity: 0.1 }} />}
+    >
+      <Head left="04 · Your saved-content era" right={w.periodLabel} />
+      <motion.div className="c-label" variants={rise} style={{ marginTop: 30, color: "#11140a" }}>
+        You saved
+      </motion.div>
+      <motion.div className="c-display saved__num" variants={rise}>
+        <CountUp value={s.count} active={active} still={still} />
+      </motion.div>
+      <motion.div className="c-serif saved__lead" variants={rise}>
+        posts for later.
+      </motion.div>
+      <motion.p className="saved__aside" variants={rise}>
+        That’s roughly one every {every}
+        {s.busiestMonth ? `, peaking in ${s.busiestMonth.label}` : ""}.
+      </motion.p>
+      <div className="saved__list">
+        {s.topCreators.length > 0 && (
+          <motion.div className="c-label" variants={rise} style={{ marginBottom: 6 }}>
+            Most saved from
+          </motion.div>
+        )}
+        {s.topCreators.map((c) => (
+          <motion.div className="mini-row" key={c.username} variants={rise}>
+            <span>@{name(c.username)}</span>
+            <span>{fmt(c.count)} saves</span>
+          </motion.div>
+        ))}
+        {s.oldestEver && (
+          <motion.div className="mini-row" variants={rise}>
+            <span>Oldest save still kept</span>
+            <span>{formatDayKey(s.oldestEver.dayKey, { year: true })}</span>
+          </motion.div>
+        )}
+      </div>
+      <Foot>
+        Only posts still saved when you exported.
+        {s.identifiedShare < 0.9 ? ` ${Math.round((1 - s.identifiedShare) * 100)}% had no identifiable creator.` : ""}
+      </Foot>
+    </Shell>
+  );
+}
+
+const PERSONA_GLYPH: Record<string, string> = {
+  "night-owl": "☾",
+  collector: "✦",
+  "social-butterfly": "✺",
+  explorer: "✷",
+  "reels-regular": "▶",
+  "quiet-observer": "◉",
+  "double-tapper": "♥",
+};
+
+function Personality({ w, active, still }: CardProps) {
+  const p = w.personality.primary;
+  const words = p.name.replace(/^The /, "").split(" ");
+  const longest = Math.max(...words.map((x) => x.length));
+  const size = longest > 9 ? 62 : longest > 7 ? 72 : 86;
+  return (
+    <Shell
+      className="card--persona"
+      active={active}
+      still={still}
+      art={
+        <>
+          <Burst color="#1d0716" rays={36} style={{ width: 520, height: 520, left: -80, top: -200, opacity: 0.12 }} />
+          <motion.div
+            className="c-art"
+            variants={{ hidden: { scale: 0.4, rotate: -40, opacity: 0 }, show: { scale: 1, rotate: 0, opacity: 1, transition: { duration: 1.4, ease: EASE, delay: 0.2 } } }}
+            style={{ right: 24, top: 52, fontSize: 118, lineHeight: 1, color: "#1d0716" }}
+          >
+            {PERSONA_GLYPH[p.key] ?? "✦"}
+          </motion.div>
+        </>
+      }
+    >
+      <Head left="05 · Your Instagram personality" right={w.periodLabel} />
+      <motion.div className="c-serif persona__you" variants={rise}>
+        You’re
+      </motion.div>
+      <motion.h2 className="c-display persona__name" variants={rise} style={{ fontSize: size }}>
+        <span style={{ fontSize: "0.45em", display: "block", letterSpacing: "-0.02em" }}>The</span>
+        {words.join(" ")}
+      </motion.h2>
+      <motion.div className="persona__tag" variants={rise}>
+        {p.tagline}
+      </motion.div>
+      <motion.div className="evidence" variants={rise}>
+        <b>Why</b>
+        {p.evidence}
+      </motion.div>
+      <Foot>Just for fun — a label from simple rules, not a psychological assessment.</Foot>
+    </Shell>
+  );
+}
+
+function Clock({ hours, active, still, peak }: { hours: number[]; active: boolean; still?: boolean; peak: number }) {
+  const max = Math.max(1, ...hours);
+  const size = 270;
+  const c = size / 2;
+  const r0 = 34;
+  const len = 78;
+  const show = active || still;
+  return (
+    <svg className="clock" width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Activity by hour of day">
+      <circle cx={c} cy={c} r={r0 + len + 6} fill="none" stroke="rgba(255,243,224,.12)" strokeDasharray="1.5 5" />
+      <circle cx={c} cy={c} r={r0 - 9} fill="rgba(255,181,71,.08)" />
+      {hours.map((v, h) => {
+        const a = ((h * 15 - 90) * Math.PI) / 180;
+        const L = Math.max(4, (v / max) * len);
+        return (
+          <motion.line
+            key={h}
+            x1={c + Math.cos(a) * r0}
+            y1={c + Math.sin(a) * r0}
+            x2={c + Math.cos(a) * (r0 + L)}
+            y2={c + Math.sin(a) * (r0 + L)}
+            stroke={h === peak ? "#ffb547" : "rgba(255,181,71,.42)"}
+            strokeWidth={7}
+            strokeLinecap="round"
+            initial={still ? false : { opacity: 0, scale: 0.2 }}
+            animate={show ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.2 }}
+            style={{ originX: `${c}px`, originY: `${c}px`, transformBox: "view-box" }}
+            transition={{ duration: 0.9, ease: EASE, delay: 0.4 + h * 0.03 }}
+          >
+            <title>{`${formatHour(h)}: ${fmt(v)}`}</title>
+          </motion.line>
+        );
+      })}
+      {(
+        [
+          [0, "12A"],
+          [6, "6A"],
+          [12, "12P"],
+          [18, "6P"],
+        ] as const
+      ).map(([h, l]) => {
+        const a = ((h * 15 - 90) * Math.PI) / 180;
+        const R = r0 + len + 17;
+        return (
+          <text key={l} x={c + Math.cos(a) * R} y={c + Math.sin(a) * R + 3} textAnchor="middle" fill="rgba(255,243,224,.55)" fontSize="9" fontFamily="Geist Mono Variable, monospace">
+            {l}
+          </text>
+        );
+      })}
+      <circle cx={c} cy={c} r={3} fill="#ffb547" />
+    </svg>
+  );
+}
+
+function Rhythm({ w, active, still }: CardProps) {
+  const peak = w.peaks.hour ?? 0;
+  const late = w.lateNightShare ?? 0;
+  return (
+    <Shell className="card--rhythm" active={active} still={still}>
+      <Head left="06 · Your peak hour" right={w.periodLabel} />
+      <motion.div className="c-serif rhythm__lead" variants={rise}>
+        You were most alive at
+      </motion.div>
+      <motion.div className="c-display rhythm__peak" variants={rise}>
+        {formatHour(peak)}
+      </motion.div>
+      <motion.div variants={fade}>
+        <Clock hours={w.hours} active={active} still={still} peak={peak} />
+      </motion.div>
+      <div className="stats3" style={{ marginTop: 8 }}>
+        <motion.div className="stat" variants={rise}>
+          <div className="stat__v">{w.peaks.weekday?.label.slice(0, 3) ?? "—"}</div>
+          <div className="stat__l">busiest weekday</div>
+        </motion.div>
+        <motion.div className="stat" variants={rise}>
+          <div className="stat__v">{Math.round(late * 100)}%</div>
+          <div className="stat__l">between {formatHour(w.settings.lateNightStartHour)}–{formatHour(w.settings.lateNightEndHour)}</div>
+        </motion.div>
+        <motion.div className="stat" variants={rise}>
+          <div className="stat__v">{w.weekendAvg ? (w.weekendAvg / Math.max(w.weekdayAvg, 0.01)).toFixed(1) : "0"}×</div>
+          <div className="stat__l">weekend vs weekday pace</div>
+        </motion.div>
+      </div>
+      <Foot>Hours in {w.settings.timeZone.replace(/_/g, " ")}, from timestamped interactions.</Foot>
+    </Shell>
+  );
+}
+
+function Reels({ w, active, still, name }: CardProps) {
+  const r = w.reels!;
+  const wkMax = Math.max(1, ...r.byWeekday);
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  const peakWd = r.byWeekday.indexOf(Math.max(...r.byWeekday));
+  return (
+    <Shell
+      className="card--reels"
+      active={active}
+      still={still}
+      art={<Rings color="#fff6f9" style={{ width: 380, height: 380, right: -200, top: 140 }} />}
+    >
+      <Head left="07 · The Reels report" right={r.isRecentOnly ? "Recent" : w.periodLabel} />
+      <motion.h2 className="c-display reels__title" variants={rise}>
+        {r.isRecentOnly ? (
+          <>
+            Recent Reels
+            <br />
+            <span className="c-serif">activity.</span>
+          </>
+        ) : (
+          <>
+            Your year
+            <br />
+            <span className="c-serif">in Reels.</span>
+          </>
+        )}
+      </motion.h2>
+      <motion.span className="cov-pill" variants={rise}>
+        ● {formatDayKey(r.coverageStart)} – {formatDayKey(r.coverageEnd)} · {r.coverageDays} days of history
+      </motion.span>
+      <motion.div className="c-display reels__num" variants={rise}>
+        <CountUp value={r.events} active={active} still={still} />
+      </motion.div>
+      <motion.div className="c-serif" variants={rise} style={{ fontSize: 22, lineHeight: 1 }}>
+        videos & Reels in your watch history
+      </motion.div>
+      <div className="wk">
+        {order.map((d, i) => (
+          <div className="wk__col" key={d} title={`${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]}: ${fmt(r.byWeekday[d])}`}>
+            <motion.div className={`wk__bar ${d === peakWd ? "wk__bar--peak" : ""}`} style={{ height: `${(r.byWeekday[d] / wkMax) * 100}%` }} variants={growY(i)} />
+            <span className="wk__lbl">{"MTWTFSS"[i]}</span>
+          </div>
+        ))}
+      </div>
+      <div style={{ marginTop: 12 }}>
+        <motion.div className="mini-row" variants={rise}>
+          <span>Peak scrolling day</span>
+          <span>
+            {r.peakDay.label} · {fmt(r.peakDay.count)}
+          </span>
+        </motion.div>
+        {r.topAuthors[0] && (
+          <motion.div className="mini-row" variants={rise}>
+            <span>Most watched</span>
+            <span>@{name(r.topAuthors[0].username)}</span>
+          </motion.div>
+        )}
+      </div>
+      <Foot>
+        From watch-history records in your export. Not every Reel you watched, and not unique or completed views.
+        {r.isRecentOnly ? " Not projected to the full year." : ""}
+      </Foot>
+    </Shell>
+  );
+}
+
+function Doomscroll({ w, active, still }: CardProps) {
+  const s = w.reels!.sessions!;
+  return (
+    <Shell
+      className="card--doom"
+      active={active}
+      still={still}
+      art={
+        <>
+          {[18, 300].map((left, k) => (
+            <div className="ticker" key={left} style={{ left }}>
+              <div className="ticker__track" style={{ animationDuration: `${5 + k * 2}s` }}>
+                {Array.from({ length: 16 }, (_, i) => (
+                  <div key={i} style={{ opacity: 0.4 + ((i * 37) % 60) / 100 }} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </>
+      }
+    >
+      <Head left="08 · The doomscroll report" right="Estimate" />
+      <motion.h2 className="c-display doom__title" variants={rise}>
+        Your longest
+        <br />
+        <span className="c-serif">rabbit hole.</span>
+      </motion.h2>
+      <motion.div className="c-display doom__span" variants={rise}>
+        {formatDuration(s.longestBySpan.spanSeconds)}
+      </motion.div>
+      <motion.p className="doom__span-note" variants={rise}>
+        From first to last record in one session on {s.longestBySpan.label.split(" · ")[0]} — a span between timestamps, not actual watch time.
+      </motion.p>
+      <motion.div className="doom__grid" variants={rise}>
+        <div className="doom__cell">
+          <div className="stat__v">{fmt(s.longestByEvents.eventCount)}</div>
+          <div className="stat__l">records in one sitting — your one-more-Reel streak</div>
+        </div>
+        <div className="doom__cell">
+          <div className="stat__v">{fmt(s.afterMidnight)}</div>
+          <div className="stat__l">sessions that started after midnight</div>
+        </div>
+        <div className="doom__cell">
+          <div className="stat__v">{fmt(s.doomscrolls)}</div>
+          <div className="stat__l">doomscroll sessions (of {fmt(s.count)})</div>
+        </div>
+        <div className="doom__cell">
+          <div className="stat__v">{s.medianEvents % 1 ? s.medianEvents.toFixed(1) : s.medianEvents}</div>
+          <div className="stat__l">records in a typical session</div>
+        </div>
+      </motion.div>
+      <Foot>
+        Session = records less than {s.gapMinutes} min apart. Doomscroll = ≥{DOOMSCROLL_RULE.minEvents} records or ≥{DOOMSCROLL_RULE.minSpanMinutes} min. Estimates, not screen time.
+      </Foot>
+    </Shell>
+  );
+}
+
+const VERB: Record<string, string> = {
+  like: "You liked a post from",
+  comment: "You commented on a post by",
+  save: "You saved a post from",
+  story_interaction: "You reacted to a story by",
+  comment_like: "You liked a comment by",
+};
+
+function Memories({ w, active, still, name }: CardProps) {
+  const items: { when: string; what: string }[] = [];
+  const say = (m: NonNullable<WrappedData["first"]>) =>
+    m.username ? `${VERB[m.eventType] ?? "Activity with"} @${name(m.username)}` : (VERB[m.eventType] ?? "Your first recorded activity").replace(/ (from|by|on a post by)$/, "");
+  if (w.first) items.push({ when: `First recorded · ${w.first.label}`, what: say(w.first) });
+  if (w.follows?.firstInPeriod?.username)
+    items.push({ when: `First follow · ${w.follows.firstInPeriod.label.split(" · ")[0]}`, what: `You followed @${name(w.follows.firstInPeriod.username)}` });
+  if (w.peaks.day) items.push({ when: `Biggest day · ${w.peaks.day.label}`, what: `${fmt(w.peaks.day.count)} interactions in a single day` });
+  if (w.saved?.oldestEver)
+    items.push({ when: `Oldest save · ${formatDayKey(w.saved.oldestEver.dayKey, { year: true })}`, what: "Still sitting in your collection" });
+  if (w.last) items.push({ when: `Last recorded · ${w.last.label}`, what: say(w.last) });
+  return (
+    <Shell className="card--memories" active={active} still={still}>
+      <Head left="09 · Digital memories" right={w.periodLabel} />
+      <motion.h2 className="c-display mem__title" variants={rise}>
+        The bits
+        <br />
+        <span className="c-serif">in between.</span>
+      </motion.h2>
+      <div className="timeline">
+        {items.slice(0, 5).map((it) => (
+          <motion.div className="tl" key={it.when} variants={rise}>
+            <div className="tl__when">{it.when}</div>
+            <div className="tl__what">{it.what}</div>
+          </motion.div>
+        ))}
+      </div>
+      <Foot>First and last records within the selected period, in your timezone.</Foot>
+    </Shell>
+  );
+}
+
+function Barcode({ seed }: { seed: string }) {
+  const bars = useMemo(() => {
+    let h = 2166136261;
+    for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    return Array.from({ length: 64 }, (_, i) => {
+      h = Math.imul(h ^ i, 16777619);
+      return 1 + (Math.abs(h) % 3);
+    });
+  }, [seed]);
+  return (
+    <div className="barcode" aria-hidden>
+      {bars.map((wdt, i) => (
+        <span key={i} style={{ width: wdt, opacity: i % 7 === 3 ? 0 : 1 }} />
+      ))}
+    </div>
+  );
+}
+
+function Summary({ w, active, still, name }: CardProps) {
+  const rows: [string, string][] = [];
+  if (w.counts.likes !== null) rows.push(["Likes", fmt(w.counts.likes)]);
+  if (w.counts.comments !== null) rows.push(["Comments", fmt(w.counts.comments)]);
+  if (w.counts.saves !== null) rows.push(["Saves", fmt(w.counts.saves)]);
+  if (w.counts.storyInteractions !== null) rows.push(["Story reactions", fmt(w.counts.storyInteractions)]);
+  if (w.topCreators[0]) rows.push(["Top creator", `@${name(w.topCreators[0].username)}`]);
+  if (w.peaks.month) rows.push(["Loudest month", w.peaks.month.label]);
+  if (w.peaks.hour !== null) rows.push(["Peak hour", formatHour(w.peaks.hour)]);
+  if (w.reels && w.reels.events >= 20) rows.push([w.reels.isRecentOnly ? "Recent Reels" : "Reels records", fmt(w.reels.events)]);
+  rows.push(["Personality", w.personality.primary.name.replace(/^The /, "")]);
+  return (
+    <Shell
+      className="card--summary"
+      active={active}
+      still={still}
+      art={<Blobs colors={["#6c4dff", "#ff2e7e", "#d7ff3a"]} />}
+    >
+      <Head left="That’s a wrap" right={w.periodLabel} />
+      <motion.div
+        className="receipt"
+        variants={{ hidden: { y: -380, opacity: 0 }, show: { y: 0, opacity: 1, transition: { duration: 1.3, ease: EASE, delay: 0.2 } } }}
+      >
+        <div className="receipt__brand">
+          Insta <span className="c-serif">wrapped</span>
+          <br />
+          {w.periodLabel}
+        </div>
+        <div className="receipt__meta">
+          <span>{w.settings.timeZone.split("/").pop()?.replace(/_/g, " ")}</span>
+          <span>{fmt(w.activeDays)} active days</span>
+        </div>
+        <div className="receipt__rule" />
+        {rows.map(([k, v]) => (
+          <div className="receipt__row" key={k}>
+            <span className="k">{k}</span>
+            <span className="dots" />
+            <span className="v">{v}</span>
+          </div>
+        ))}
+        <div className="receipt__rule" />
+        <div className="receipt__total">
+          <span>TOTAL INTERACTIONS</span>
+          <span className="v">{fmt(w.totalInteractions)}</span>
+        </div>
+        <Barcode seed={`${w.totalInteractions}-${w.periodLabel}`} />
+        <div className="receipt__thanks">THANK YOU FOR SCROLLING · KEEP THIS RECEIPT</div>
+      </motion.div>
+      <Foot>Your data never left this device.</Foot>
+    </Shell>
+  );
+}
+
+export const CARD_COMPONENTS: Record<CardId, (p: CardProps) => ReactNode> = {
+  cover: Cover,
+  "big-number": BigNumber,
+  year: Year,
+  creators: Creators,
+  saved: Saved,
+  personality: Personality,
+  rhythm: Rhythm,
+  reels: Reels,
+  doomscroll: Doomscroll,
+  memories: Memories,
+  summary: Summary,
+};
+
+/** Ambient colour behind the viewer for each card. */
+export const CARD_AMBIENT: Record<CardId, string> = {
+  cover: "radial-gradient(circle at 30% 30%, #6c4dff, transparent 60%), radial-gradient(circle at 70% 70%, #ff4d2e, transparent 60%)",
+  "big-number": "radial-gradient(circle at 50% 50%, #ff4d2e, transparent 65%)",
+  year: "radial-gradient(circle at 50% 50%, #2f2bff, transparent 60%)",
+  creators: "radial-gradient(circle at 50% 50%, #2f2bff, transparent 65%)",
+  saved: "radial-gradient(circle at 50% 50%, #9ab82a, transparent 60%)",
+  personality: "radial-gradient(circle at 50% 50%, #ff8bd1, transparent 60%)",
+  rhythm: "radial-gradient(circle at 50% 50%, #b86b00, transparent 60%)",
+  reels: "radial-gradient(circle at 50% 50%, #ff2e7e, transparent 60%)",
+  doomscroll: "radial-gradient(circle at 50% 50%, #5a7a00, transparent 60%)",
+  memories: "radial-gradient(circle at 50% 50%, #c2410c, transparent 60%)",
+  summary: "radial-gradient(circle at 30% 30%, #6c4dff, transparent 60%), radial-gradient(circle at 70% 70%, #ff2e7e, transparent 60%)",
+};
+
+export function StoryCard({ id, ...props }: CardProps & { id: CardId }) {
+  const C = CARD_COMPONENTS[id];
+  return <C {...props} />;
+}

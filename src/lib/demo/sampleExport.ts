@@ -62,7 +62,14 @@ export function buildSampleExport(opts: SampleOptions = {}): Record<string, unkn
   const off = (opts.utcOffsetHours ?? -5) * 3600;
   const exportedAt = opts.exportedAt ?? Date.UTC(year, 11, 4, 22) / 1000;
 
-  const randomTs = (y: number) => {
+  const randomTs = (y: number): number => {
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const t = drawTs(y);
+      if (t < exportedAt - 60) return t;
+    }
+    return exportedAt - 3600 - Math.floor(r() * 86400 * 30);
+  };
+  const drawTs = (y: number) => {
     let m = 0;
     let x = r() * MONTH_WEIGHTS.reduce((a, b) => a + b, 0);
     for (; m < 11; m++) {
@@ -73,7 +80,7 @@ export function buildSampleExport(opts: SampleOptions = {}): Record<string, unkn
     const d = 1 + Math.floor(r() * daysIn);
     const h = pickHour(r);
     const localSec = Date.UTC(y, m, d, h, Math.floor(r() * 60), Math.floor(r() * 60)) / 1000;
-    return Math.min(localSec - off, exportedAt - 60);
+    return localSec - off;
   };
   const series = (n: number, years: number[]) =>
     Array.from({ length: n }, () => randomTs(years[Math.floor(r() * years.length)])).sort((a, b) => b - a);

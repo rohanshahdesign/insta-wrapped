@@ -1,0 +1,215 @@
+"use client";
+
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ingestFiles, IngestError, type IngestProgress } from "@/lib/ingest";
+import { availableYears, buildWrapped } from "@/lib/analysis/wrapped";
+import { browserTimeZone } from "@/lib/analysis/time";
+import { selectCards, type CardId, type CardMeta } from "@/lib/story/cards";
+import { downloadBlob, redactUsername, shareOrDownload, zipPngs } from "@/lib/story/exportImages";
+import { DEFAULT_LATE_NIGHT, DEFAULT_SESSION_GAP_MINUTES } from "@/lib/config/rules";
+import { buildSampleZip } from "@/lib/demo/sampleExport";
+import type { AnalysisSettings, ParsedExport } from "@/lib/types";
+import { Landing } from "./Landing";
+import { Processing } from "./Processing";
+import { Coverage } from "./Coverage";
+import { StoryViewer } from "./story/StoryViewer";
+import { Overview } from "./story/Overview";
+import { useCardExporter } from "./story/useCardExporter";
+import { Grain, Toast } from "./ui";
+
+type Stage = "landing" | "processing" | "coverage" | "story" | "overview";
+
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+export function App() {
+  const [stage, setStage] = useState<Stage>("landing");
+  const [progress, setProgress] = useState<IngestProgress | null>(null);
+  const [error, setError] = useState<{ message: string; hint?: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [parsed, setParsed] = useState<ParsedExport | null>(null);
+  const [settings, setSettings] = useState<AnalysisSettings | null>(null);
+  const [storyStart, setStoryStart] = useState(0);
+  const [hideNames, setHideNames] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [included, setIncluded] = useState<Set<CardId>>(new Set());
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("rm", reducedMotion);
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const wrapped = useMemo(() => (parsed && settings ? buildWrapped(parsed, settings) : null), [parsed, settings]);
+  const selection = useMemo(() => (wrapped ? selectCards(wrapped) : null), [wrapped]);
+
+  useEffect(() => {
+    if (selection) setIncluded(new Set(selection.shown.map((c) => c.id)));
+  }, [selection]);
+
+  const shareName = useCallback((u: string) => (hideNames ? redactUsername(u) : u), [hideNames]);
+  const exporter = useCardExporter(wrapped, shareName);
+
+  const handleFiles = useCallback(async (files: File[]) => {
+    setError(null);
+    setNotice(null);
+    setStage("processing");
+    setProgress(null);
+    window.scrollTo({ top: 0 });
+    try {
+      const result = await ingestFiles(files, setProgress);
+      const tz = browserTimeZone();
+      const years = availableYears(result, tz);
+      const nowYear = new Date().getFullYear();
+      const year = years.find((y) => y.year === nowYear && y.events > 50)?.year ?? years[0]?.year ?? nowYear;
+      setParsed(result);
+      setSettings({
+        period: years.length ? { kind: "year", year } : { kind: "all" },
+        timeZone: tz,
+        sessionGapMinutes: DEFAULT_SESSION_GAP_MINUTES,
+        lateNightStartHour: DEFAULT_LATE_NIGHT.startHour,
+        lateNightEndHour: DEFAULT_LATE_NIGHT.endHour,
+      });
+      setStage("coverage");
+      window.scrollTo({ top: 0 });
+    } catch (e) {
+      setError(
+        e instanceof IngestError
+          ? { message: e.message, hint: e.hint }
+          : { message: "Something went wrong reading this file.", hint: "Try downloading the export again. Nothing was uploaded." },
+      );
+      setStage("landing");
+    }
+  }, []);
+
+  const handleDemo = useCallback(() => {
+    const zip = buildSampleZip({ year: 2026, utcOffsetHours: -new Date().getTimezoneOffset() / 60 });
+    void handleFiles([new File([zip.buffer as ArrayBuffer], "instagram-demo-export.zip", { type: "application/zip" })]);
+  }, [handleFiles]);
+
+  const reset = useCallback((message?: string) => {
+    setParsed(null);
+    setSettings(null);
+    setProgress(null);
+    setError(null);
+    setNotice(message ?? null);
+    setStage("landing");
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const filename = (c: CardMeta) => `wrapped-${wrapped?.periodLabel.replace(/\W+/g, "-")}-${c.id}.png`;
+
+  const shareCard = useCallback(
+    async (c: CardMeta) => {
+      try {
+        const [res] = await exporter.exportCards([c.id]);
+        const how = await shareOrDownload(res.blob, filename(c));
+        setToast(how === "shared" ? "Shared" : hideNames ? "Saved · usernames hidden" : "Saved to your downloads");
+      } catch {
+        setToast("Couldn’t render that card");
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [exporter, wrapped],
+  );
+
+  const downloadOne = useCallback(
+    async (c: CardMeta) => {
+      try {
+        const [res] = await exporter.exportCards([c.id]);
+        downloadBlob(res.blob, filename(c));
+        setToast("Saved to your downloads");
+      } catch {
+        setToast("Couldn’t render that card");
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [exporter, wrapped],
+  );
+
+  const downloadAll = useCallback(async () => {
+    if (!selection || !wrapped) return;
+    const cards = selection.shown.filter((c) => included.has(c.id));
+    try {
+      const out = await exporter.exportCards(cards.map((c) => c.id));
+      const zip = await zipPngs(out.map((o, i) => ({ name: `${String(i + 1).padStart(2, "0")}-${o.id}.png`, blob: o.blob })));
+      downloadBlob(zip, `instagram-wrapped-${wrapped.periodLabel.replace(/\W+/g, "-")}.zip`);
+      setToast(`${out.length} images saved`);
+    } catch {
+      setToast("Couldn’t render the images");
+    }
+  }, [exporter, included, selection, wrapped]);
+
+  return (
+    <MotionConfig reducedMotion={reducedMotion ? "always" : "user"}>
+      <Grain />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={stage === "story" ? "overview" : stage}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.5, ease: EASE }}
+        >
+          {stage === "landing" && <Landing onFiles={handleFiles} onDemo={handleDemo} error={error} notice={notice} />}
+          {stage === "processing" && <Processing progress={progress} />}
+          {stage === "coverage" && parsed && settings && (
+            <Coverage
+              parsed={parsed}
+              settings={settings}
+              onChange={setSettings}
+              onGenerate={() => {
+                setStoryStart(0);
+                setStage("story");
+              }}
+              onReset={() => reset()}
+            />
+          )}
+          {(stage === "overview" || stage === "story") && wrapped && selection && parsed && (
+            <Overview
+              w={wrapped}
+              parsed={parsed}
+              shown={selection.shown}
+              hidden={selection.hidden}
+              included={included}
+              setIncluded={setIncluded}
+              hideNames={hideNames}
+              setHideNames={setHideNames}
+              reducedMotion={reducedMotion}
+              setReducedMotion={setReducedMotion}
+              onOpen={(i) => {
+                setStoryStart(i);
+                setStage("story");
+              }}
+              onDownloadOne={downloadOne}
+              onDownloadAll={downloadAll}
+              onEdit={() => setStage("coverage")}
+              onDelete={() => reset("Your data has been cleared from this tab. Nothing was ever stored or uploaded.")}
+              busy={exporter.busy}
+            />
+          )}
+        </motion.div>
+      </AnimatePresence>
+      <AnimatePresence>
+        {stage === "story" && wrapped && selection && (
+          <StoryViewer
+            key="viewer"
+            w={wrapped}
+            cards={selection.shown}
+            startIndex={storyStart}
+            name={(u) => u}
+            onShare={shareCard}
+            onClose={() => setStage("overview")}
+          />
+        )}
+      </AnimatePresence>
+      {exporter.stage}
+      <Toast message={toast} />
+    </MotionConfig>
+  );
+}
