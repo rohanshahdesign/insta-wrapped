@@ -79,7 +79,7 @@ async function openSource(file: File): Promise<Source> {
 function zipHint(code: ZipError["code"]): string {
   switch (code) {
     case "not-zip":
-      return "Make sure you’re uploading the archive from Instagram’s “Download your information”, not a single photo or a folder.";
+      return "Make sure you’re uploading the archive from Instagram’s “Export your information”, not a single photo or a folder.";
     case "truncated":
       return "Downloads sometimes stop early. Re-download the ZIP from the link in Meta’s email.";
     case "encrypted":
@@ -117,7 +117,7 @@ export async function ingestFiles(
     }
     throw new IngestError(
       "We couldn’t find any data files in this archive.",
-      "Make sure this is the ZIP from Instagram’s “Download your information”, in JSON format.",
+      "Make sure this is the ZIP from Instagram’s “Export your information”, in JSON format.",
     );
   }
 
@@ -231,7 +231,7 @@ export async function ingestFiles(
   if (!looksLikeExport) {
     throw new IngestError(
       "This doesn’t look like an Instagram export.",
-      "We couldn’t recognise any Instagram data folders. Upload the ZIP from Accounts Center → Download your information.",
+      "We couldn’t recognise any Instagram data folders. Upload the ZIP from Meta Account → Export your information.",
     );
   }
   if (!events.length) {

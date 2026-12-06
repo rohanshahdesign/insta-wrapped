@@ -36,7 +36,7 @@ export function Landing({ onFiles, onDemo, error, notice }: LandingProps) {
           <Logo />
         </a>
         <div className="nav__links">
-          <a href="#how">How to export</a>
+          <a href="/export">How to export</a>
           <a href="#chapters">What you get</a>
           <a href="#honest">Our promise</a>
           <a className="btn btn--sm" href="#upload">
@@ -355,7 +355,7 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
           {over ? "Let go." : "Drop your ZIP"}
         </h3>
         <p className="drop__sub">
-          The file from “Download your information”, in JSON format. Got several parts? Drop them all at once.
+          The file from “Export your information”, in JSON format. Got several parts? Drop them all at once.
         </p>
         <div className="drop__actions" style={{ marginTop: 22 }}>
           <button
@@ -481,6 +481,9 @@ function Guide() {
           <div className="guide__note" style={{ marginTop: 10 }}>
             {g.outro}
           </div>
+          <a className="guide__more" href="/export">
+            See every step with screenshots <Arrow width={14} height={14} />
+          </a>
         </motion.div>
       </AnimatePresence>
       <div>

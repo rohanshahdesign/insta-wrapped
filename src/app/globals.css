@@ -2054,3 +2054,18 @@ html.rm *::after {
   flex-shrink: 0;
   margin-top: 2px;
 }
+
+.guide__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  color: var(--lime);
+  font-weight: 600;
+  font-size: 14.5px;
+  text-decoration: none;
+}
+.guide__more:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

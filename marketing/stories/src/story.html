@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Insta Wrapped story</title>
+<style>
+@font-face { font-family: "FD"; src: url("../../../node_modules/@fontsource-variable/funnel-display/files/funnel-display-latin-wght-normal.woff2") format("woff2"); font-weight: 300 800; }
+@font-face { font-family: "FS"; src: url("../../../node_modules/@fontsource-variable/funnel-sans/files/funnel-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 300 800; }
+@font-face { font-family: "FS"; src: url("../../../node_modules/@fontsource-variable/funnel-sans/files/funnel-sans-latin-wght-italic.woff2") format("woff2"); font-weight: 300 800; font-style: italic; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #000; }
+:root { --ink: #15110e; --cream: #f2eadc; --cream-2: rgba(242,234,220,.72); --cream-3: rgba(242,234,220,.5); --amber: #ffcf6b; }
+
+.story {
+  position: relative; width: 1080px; height: 1920px; overflow: hidden;
+  background:
+    radial-gradient(900px 700px at 85% 8%, rgba(255,120,60,.32), transparent 70%),
+    radial-gradient(800px 800px at 0% 62%, rgba(255,190,90,.16), transparent 70%),
+    #15110e;
+  color: var(--cream); font-family: "FS", sans-serif;
+}
+.grain { position: absolute; inset: 0; opacity: .09; mix-blend-mode: overlay; pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+.logo { position: absolute; left: 80px; top: 196px; display: flex; align-items: center; gap: 16px; font-family: "FD"; font-weight: 700; font-size: 36px; letter-spacing: -.02em; }
+.logo i { width: 30px; height: 30px; border-radius: 50%; border: 6px solid var(--amber); display: block; }
+.logo em { font-style: normal; font-weight: 350; }
+.tagpill { position: absolute; right: 80px; top: 194px; padding: 10px 20px; border-radius: 99px; background: rgba(255,207,107,.14); color: var(--amber); font-weight: 650; font-size: 26px; }
+
+/* ── slide 1 ── */
+.h1 { position: absolute; left: 80px; right: 80px; top: 290px; margin: 0; font-family: "FD"; letter-spacing: -.045em; line-height: .9; }
+.h1 .a { display: block; font-weight: 300; font-size: 104px; color: var(--cream-2); }
+.h1 .b { display: block; font-weight: 720; font-size: 132px; white-space: nowrap; letter-spacing: -.05em; margin-top: 6px; }
+.h1 .b span { color: var(--amber); }
+.sub { position: absolute; left: 80px; right: 140px; top: 556px; margin: 0; font-size: 35px; line-height: 1.32; color: var(--cream-2); }
+.sub b { color: var(--cream); font-weight: 650; }
+
+.fan { position: absolute; left: 0; right: 0; top: 700px; height: 540px; }
+.fan img { position: absolute; width: 262px; height: auto; border-radius: 26px; box-shadow: 0 40px 80px -20px rgba(0,0,0,.75), 0 0 0 2px rgba(242,234,220,.08); }
+.fan .c1 { left: 104px; top: 56px; transform: rotate(-9deg); }
+.fan .c2 { left: 409px; top: 0;    transform: rotate(-1deg); z-index: 2; }
+.fan .c3 { left: 714px; top: 56px; transform: rotate(8deg); }
+.sticker { position: absolute; z-index: 3; padding: 14px 24px; border-radius: 18px; background: var(--amber); color: #1a1206; font-family: "FD"; font-weight: 700; font-size: 30px; letter-spacing: -.01em; box-shadow: 0 16px 30px -12px rgba(0,0,0,.6); }
+.sticker.s1 { left: 560px; top: 1150px; transform: rotate(-5deg); }
+
+.find { position: absolute; left: 80px; right: 80px; top: 1262px; }
+.find h3 { margin: 0 0 18px; font-size: 24px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--cream-3); }
+.chips { display: flex; flex-wrap: wrap; gap: 12px; }
+.chip { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px 12px 16px; border-radius: 99px; background: rgba(242,234,220,.08); box-shadow: inset 0 0 0 2px rgba(242,234,220,.1); font-size: 27px; font-weight: 560; }
+.chip svg { width: 28px; height: 28px; color: var(--amber); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* link zone: Instagram's bottom ~250px is UI, so the sticker goes just above it */
+.linkzone { position: absolute; left: 140px; right: 140px; top: 1556px; height: 150px; border-radius: 34px; display: grid; place-items: center; }
+.guide .linkzone { border: 5px dashed rgba(255,207,107,.85); background: rgba(255,207,107,.08); }
+.guide .linkzone span { font-weight: 700; font-size: 32px; letter-spacing: .1em; color: var(--amber); }
+.clean .linkzone span { display: none; }
+.pointer { position: absolute; left: 0; right: 0; top: 1498px; text-align: center; font-size: 30px; font-weight: 600; color: var(--amber); font-style: italic; }
+.fine { position: absolute; left: 0; right: 0; top: 1726px; text-align: center; font-size: 24px; color: var(--cream-3); display: flex; justify-content: center; gap: 12px; align-items: center; }
+.fine svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+
+/* ── slide 2 ── */
+.h2 { position: absolute; left: 80px; right: 80px; top: 290px; margin: 0; font-family: "FD"; letter-spacing: -.04em; line-height: .95; font-weight: 720; font-size: 104px; }
+.h2 span { font-weight: 300; color: var(--amber); }
+.h2sub { position: absolute; left: 80px; right: 80px; top: 510px; margin: 0; font-size: 32px; line-height: 1.35; color: var(--cream-2); }
+.steps { position: absolute; left: 80px; width: 560px; top: 640px; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 22px; }
+.steps li { display: grid; grid-template-columns: 58px 1fr; gap: 20px; align-items: start; font-size: 31px; line-height: 1.22; font-weight: 520; }
+.steps li .n { width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; background: rgba(242,234,220,.08); font-family: "FD"; font-weight: 650; font-size: 26px; }
+.steps li.hot .n { background: var(--amber); color: #1a1206; }
+.steps li small { display: block; font-size: 24px; color: var(--cream-3); font-weight: 450; margin-top: 4px; }
+.steps li b { color: var(--amber); font-weight: 700; }
+.steps .burger { display: inline-grid; place-items: center; width: 40px; height: 40px; vertical-align: -8px; border-radius: 9px; background: rgba(242,234,220,.12); }
+.steps .burger svg { width: 26px; height: 26px; stroke: var(--cream); stroke-width: 2.2; stroke-linecap: round; }
+.phone { position: absolute; right: 64px; top: 640px; width: 350px; padding: 10px; border-radius: 44px; background: #050506; box-shadow: 0 0 0 2px rgba(242,234,220,.14), 0 40px 80px -24px rgba(0,0,0,.85); transform: rotate(3deg); }
+.phone .scr { position: relative; border-radius: 34px; overflow: hidden; aspect-ratio: 1080/2290; }
+.phone img { width: 100%; display: block; }
+.mark { position: absolute; left: 3.4%; width: 93.2%; border-radius: 10px; box-shadow: 0 0 0 4px var(--amber), 0 0 0 10px rgba(255,207,107,.25); }
+.mtag { position: absolute; right: 12%; top: 50%; transform: translateY(-50%); padding: 5px 12px; border-radius: 8px; background: var(--amber); color: #1a1206; font-weight: 750; font-size: 19px; white-space: nowrap; }
+.sticker.s2 { left: 640px; top: 1352px; transform: rotate(-4deg); font-size: 28px; }
+</style>
+</head>
+<body>
+
+<!-- SLIDE 1 -->
+<section class="story s-find" id="find">
+  <div class="logo"><i></i><span>Insta <em>wrapped</em></span></div>
+  <div class="tagpill">2026 edition</div>
+  <h1 class="h1"><span class="a">Find your</span><span class="b">Insta Wrapped<span>.</span></span></h1>
+  <p class="sub">Your whole Instagram year, pulled from <b>your own data</b>. No login, nothing uploaded.</p>
+
+  <div class="fan">
+    <img class="c1" src="card-big.png" alt="" />
+    <img class="c2" src="card-circle.png" alt="" />
+    <img class="c3" src="card-doom.png" alt="" />
+  </div>
+  <div class="sticker s1">be honest, how many hours?</div>
+
+  <div class="find">
+    <h3>What we’ll dig up</h3>
+    <div class="chips">
+      <span class="chip"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/></svg>Every like you gave</span>
+      <span class="chip"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 19.5c.7-3.2 3.1-5 6.2-5s5.5 1.8 6.2 5M15.5 5.3a3.4 3.4 0 0 1 0 6.4M17.5 14.7c2 .6 3.3 2.2 3.7 4.8"/></svg>Your inner circle</span>
+      <span class="chip"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M3.8 8.5h16.4M8.5 3.8l2.6 4.7M14 3.8l2.6 4.7M10.5 11.6v5l4.2-2.5z"/></svg>Minutes on Reels</span>
+      <span class="chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Peak hour</span>
+      <span class="chip"><svg viewBox="0 0 24 24"><path d="M6.5 3.8h11v16.4L12 15.6l-5.5 4.6z"/></svg>Saved era</span>
+      <span class="chip"><svg viewBox="0 0 24 24"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-4.2 4-6.4 4.5-11 3 1.9 5 4.5 5.4 7.3.8-.6 1.3-1.6 1.4-2.8 1.3 1.4 1.7 3.4 1.7 5 0 4.4-2.6 7.7-6.5 7.7z"/></svg>Your personality</span>
+    </div>
+  </div>
+
+  <div class="pointer">try yours here ↓</div>
+  <div class="linkzone"><span>LINK STICKER HERE</span></div>
+  <div class="fine"><svg viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Free · runs in your browser · not affiliated with Instagram</div>
+  <div class="grain"></div>
+</section>
+
+<!-- SLIDE 2 -->
+<section class="story s-how" id="how">
+  <div class="logo"><i></i><span>Insta <em>wrapped</em></span></div>
+  <div class="tagpill">how to</div>
+  <h1 class="h2">First, grab<br/>your data<span>.</span></h1>
+  <p class="h2sub">Takes a minute in the app. Meta then preps your file (minutes to a few days).</p>
+
+  <ol class="steps">
+    <li><span class="n">1</span><div>Profile, then tap <span class="burger"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></div></li>
+    <li><span class="n">2</span><div>Meta Account</div></li>
+    <li><span class="n">3</span><div>Your information and permissions</div></li>
+    <li><span class="n">4</span><div>Export your information<small>then Create export</small></div></li>
+    <li><span class="n">5</span><div>Choose your account</div></li>
+    <li><span class="n">6</span><div><b>Export to device</b></div></li>
+    <li class="hot"><span class="n">7</span><div>Format: <b>JSON</b>, not HTML<small>Media quality: Low keeps it small</small></div></li>
+    <li><span class="n">8</span><div>Start export, then Download<small>when Meta pings you</small></div></li>
+  </ol>
+
+  <div class="phone"><div class="scr">
+    <img src="../../../public/export-guide/android-5-confirm-export.webp" alt="" />
+    <span class="mark" style="top:57.2%;height:6.5%"><span class="mtag">JSON</span></span>
+    <span class="mark" style="top:64%;height:6.7%"><span class="mtag">Low</span></span>
+    <span class="mark" style="top:91.6%;height:4%"></span>
+  </div></div>
+  <div class="sticker s2">the one everyone misses</div>
+
+  <div class="pointer">then drop the ZIP here ↓</div>
+  <div class="linkzone"><span>LINK STICKER HERE</span></div>
+  <div class="fine"><svg viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Your file never leaves your phone</div>
+  <div class="grain"></div>
+</section>
+</body>
+</html>
