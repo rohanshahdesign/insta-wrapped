@@ -16,7 +16,7 @@
   --peach: #ffb08a;
   --violet: #6c4dff;
   --cobalt: #2f2bff;
-  --lime: #ffcf6b; /* safelight amber — the one accent */
+  --lime: #ffcf6b; /* safelight amber, the one accent */
   --pink: #ff8bd1;
   --magenta: #ff2e7e;
   --amber: #ffb547;
@@ -99,7 +99,7 @@ a {
   white-space: nowrap;
 }
 
-/* Film grain over everything — subtle, fixed, non-interactive. */
+/* Film grain over everything, subtle, fixed, non-interactive. */
 .grain {
   position: fixed;
   inset: -50%;

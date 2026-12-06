@@ -1,5 +1,5 @@
 /**
- * Processing pipeline steps 1–7 (PRD §11): ZIP inspection → file
+ * Processing pipeline steps 1 to 7 (PRD §11): ZIP inspection → file
  * classification → JSON parsing → schema & timestamp normalisation →
  * validation → deduplication. Runs entirely in the browser.
  */
@@ -55,7 +55,7 @@ async function openSource(file: File): Promise<Source> {
   if (file.size > UPLOAD_LIMITS.maxArchiveBytes) {
     throw new IngestError(
       `“${file.name}” is larger than 20 GB.`,
-      "Request the export again with Media quality set to Low — we only need the JSON files.",
+      "Request the export again with Media quality set to Low. We only need the JSON files.",
     );
   }
   let entries: ZipEntry[];
@@ -112,7 +112,7 @@ export async function ingestFiles(
     if (htmlCount > 0) {
       throw new IngestError(
         "This export is in HTML format.",
-        "Request a new export and set Format to JSON — HTML exports can’t be analysed reliably.",
+        "Request a new export and set Format to JSON. HTML exports can’t be analysed reliably.",
       );
     }
     throw new IngestError(

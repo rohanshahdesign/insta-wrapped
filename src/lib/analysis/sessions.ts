@@ -1,6 +1,6 @@
 /**
  * Session detection (PRD §7.3). A session is a derived grouping of
- * timestamped watch events — not a native Instagram session — and its span
+ * timestamped watch events, not a native Instagram session, and its span
  * is the time between first and last recorded event, never "watch time".
  */
 import type { DetectedSession } from "../types";

@@ -204,7 +204,7 @@ export function buildSampleExport(opts: SampleOptions = {}): Record<string, unkn
   // Present in real exports; must never be opened.
   files["your_instagram_activity/messages/inbox/friend_123/message_1.json"] = {
     participants: [{ name: "Friend" }],
-    messages: [{ sender_name: "Friend", timestamp_ms: exportedAt * 1000, content: "PRIVATE — must never be parsed" }],
+    messages: [{ sender_name: "Friend", timestamp_ms: exportedAt * 1000, content: "PRIVATE: must never be parsed" }],
   };
   // 1:1 chats (only opened when the user opts in to counting DMs).
   const yearStart = Date.UTC(year, 0, 1);

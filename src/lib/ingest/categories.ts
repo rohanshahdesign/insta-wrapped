@@ -106,7 +106,7 @@ export const CATEGORIES: CategoryDef[] = [
   {
     key: "watch_videos",
     label: "Videos & Reels watched",
-    description: "Watch-history records — usually only a recent window",
+    description: "Watch-history records, usually only a recent window",
     eventType: "watch",
     rootKeys: ["impressions_history_videos_watched", "impressions_history_reels_watched"],
     pathPatterns: [/videos_watched\.json$/, /reels_watched\.json$/],
@@ -116,7 +116,7 @@ export const CATEGORIES: CategoryDef[] = [
   {
     key: "posts_viewed",
     label: "Posts viewed",
-    description: "Posts shown to you — usually only a recent window",
+    description: "Posts shown to you, usually only a recent window",
     eventType: "post_view",
     rootKeys: ["impressions_history_posts_viewed"],
     pathPatterns: [/posts_viewed\.json$/],

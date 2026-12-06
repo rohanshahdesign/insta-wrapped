@@ -85,7 +85,7 @@ export function Coverage({
           </span>
           <span className="pill">{fmt(parsed.stats.recognizedFiles)} files read</span>
           {parsed.stats.mediaFilesIgnored > 0 && <span className="pill">{fmt(parsed.stats.mediaFilesIgnored)} {parsed.stats.mediaFilesIgnored === 1 ? "media file" : "photos & videos"} skipped</span>}
-          {parsed.stats.messagesPresent && <span className="pill">{settings.includeDms ? "Messages counted, not read" : "Messages found — left sealed"}</span>}
+          {parsed.stats.messagesPresent && <span className="pill">{settings.includeDms ? "Messages counted, not read" : "Messages found, left sealed"}</span>}
         </motion.div>
 
         <div className="cov__grid">
@@ -122,7 +122,7 @@ export function Coverage({
                   <span className="cat__count">{c.found ? fmt(c.events) : "Not available in this export"}</span>
                   {c.found && c.firstTimestamp && c.lastTimestamp && (
                     <span className="cat__range">
-                      {formatDayKey(local(c.firstTimestamp).dayKey, { year: true })} – {formatDayKey(local(c.lastTimestamp).dayKey, { year: true })}
+                      {formatDayKey(local(c.firstTimestamp).dayKey, { year: true })} to {formatDayKey(local(c.lastTimestamp).dayKey, { year: true })}
                       {c.duplicates ? ` · ${fmt(c.duplicates)} duplicates removed` : ""}
                     </span>
                   )}
@@ -132,7 +132,7 @@ export function Coverage({
             </div>
             {missing.length > 0 && (
               <p style={{ color: "var(--cream-3)", fontSize: 13.5, marginTop: 14 }}>
-                A missing category means it wasn’t in this export — not that you had no activity of that kind. Request “All available information” to include it.
+                A missing category means it wasn’t in this export, not that you had no activity of that kind. Request “All available information” to include it.
               </p>
             )}
           </div>
@@ -179,7 +179,7 @@ export function Coverage({
               </div>
               {p.kind === "custom" && (
                 <div className="field">
-                  <span className="label">From — to</span>
+                  <span className="label">From and to</span>
                   <div className="row2">
                     <input
                       className="input"
@@ -217,7 +217,7 @@ export function Coverage({
                 </select>
                 <span style={{ fontSize: 12.5, color: "var(--cream-3)", display: "flex", gap: 6 }}>
                   <Info width={14} height={14} style={{ flexShrink: 0, marginTop: 2 }} />
-                  Instagram stores times in UTC. We assumed your browser’s timezone — change it if you spent the year elsewhere.
+                  Instagram stores times in UTC. We assumed your browser’s timezone. Change it if you spent the year elsewhere.
                 </span>
               </div>
               <div className="field">
@@ -254,7 +254,7 @@ export function Coverage({
                       : dmState.error ??
                         (settings.includeDms && parsed.dms
                           ? `${parsed.dms.length.toLocaleString("en-US")} messages counted from 1:1 chats. Only counts and dates are kept, never what was said.`
-                          : "Off by default. When on, we count messages per 1:1 chat on this device — never reading or keeping what was said.")}
+                          : "Off by default. When on, we count messages per 1:1 chat on this device, never reading or keeping what was said.")}
                   </span>
                 </div>
               )}

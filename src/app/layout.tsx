@@ -7,9 +7,9 @@ import { SITE_URL } from "@/lib/config/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Insta Wrapped — Your Instagram year, developed",
+  title: "Insta Wrapped: your Instagram year, developed",
   description:
-    "Turn your Instagram data export into a beautiful, shareable recap. Processed entirely in your browser — nothing is uploaded.",
+    "Turn your Instagram data export into a beautiful, shareable recap. Processed entirely in your browser, so nothing is uploaded.",
   robots: { index: true, follow: true },
 };
 

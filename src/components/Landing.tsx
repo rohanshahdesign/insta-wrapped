@@ -110,7 +110,7 @@ function Hero({ onDemo }: { onDemo: () => void }) {
           </span>
         </h1>
         <motion.p className="hero__lede" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.55 }}>
-          All the likes, saves, comments, creators and late-night rabbit holes — turned into a recap of your year. Built from your own Instagram data export, processed right here in your browser.
+          All the likes, saves, comments, creators and late-night rabbit holes, turned into a recap of your year. Built from your own Instagram data export, processed right here in your browser.
         </motion.p>
         <motion.div className="hero__ctas" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.65 }}>
           <a className="btn" href="#upload">
@@ -505,11 +505,11 @@ function Guide() {
 const CHAPTERS = [
   { n: "01", t: "The big number", d: "Every like, save, comment and story reaction, counted.", bg: "var(--vermilion)", fg: "#170804" },
   { n: "02", t: "Your year in activity", d: "Your loudest month, streaks and a daily heatmap.", bg: "var(--paper)", fg: "#14110d" },
-  { n: "03", t: "Your inner circle", d: "The creators you showed up for most — with the maths shown.", bg: "var(--cobalt)", fg: "var(--cream)" },
+  { n: "03", t: "Your inner circle", d: "The creators you showed up for most, with the maths shown.", bg: "var(--cobalt)", fg: "var(--cream)" },
   { n: "04", t: "Saved-content era", d: "What you kept for later, and who you kept it from.", bg: "var(--lime)", fg: "#11140a" },
   { n: "05", t: "Your personality", d: "Night Owl? Collector? A playful archetype from transparent rules.", bg: "#ffb3de", fg: "#1d0716" },
   { n: "06", t: "Peak hour", d: "Your 24-hour rhythm on one clock.", bg: "var(--midnight)", fg: "#fff3e0" },
-  { n: "07", t: "The Reels report", d: "If your export has watch history — only what it actually covers.", bg: "var(--magenta)", fg: "#fff6f9" },
+  { n: "07", t: "The Reels report", d: "If your export has watch history. Only what it actually covers.", bg: "var(--magenta)", fg: "#fff6f9" },
   { n: "08", t: "The doomscroll report", d: "Session estimates from timestamps, clearly labelled as estimates.", bg: "#0b0b0d", fg: "var(--lime)" },
 ];
 
@@ -561,19 +561,19 @@ function Honesty() {
     {
       kind: "measured" as const,
       title: "Measured",
-      body: "Straight counts of records in your export — likes, saves, comments. Every one traces back to a file and a field.",
+      body: "Straight counts of records in your export: likes, saves, comments. Every one traces back to a file and a field.",
       eg: "“4,102 likes given”",
     },
     {
       kind: "derived" as const,
       title: "Derived",
-      body: "Calculated from timestamps with rules we publish — like grouping watch records into sessions. Always labelled as estimates.",
-      eg: "“Longest session span: 1 hr 12 min — not watch time”",
+      body: "Calculated from timestamps with rules we publish, like grouping watch records into sessions. Always labelled as estimates.",
+      eg: "“Longest session span: 1 hr 12 min (not watch time)”",
     },
     {
       kind: "playful" as const,
       title: "Playful",
-      body: "Fun labels from transparent thresholds. Entertainment, never a diagnosis — we don’t infer anything about your wellbeing.",
+      body: "Fun labels from transparent thresholds. Entertainment, never a diagnosis. We don’t infer anything about your wellbeing.",
       eg: "“You’re The Night Owl”",
     },
   ];
@@ -586,7 +586,7 @@ function Honesty() {
           </h2>
         </div>
         <p className="section__lede">
-          Your export doesn’t record how long you watched anything, so we never pretend it does. Missing data shows as “not in this export” — never as zero.
+          Your export doesn’t record how long you watched anything, so we never pretend it does. Missing data shows as “not in this export”, never as zero.
         </p>
       </div>
       <div className="honesty">

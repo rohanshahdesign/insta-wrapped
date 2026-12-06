@@ -91,7 +91,7 @@ export interface ParsedExport {
   /** Account name guessed from the archive name (instagram-<username>-<date>…). */
   ownerGuess: string | null;
   /**
-   * Opt-in only: one entry per direct message in a 1:1 chat — the other
+   * Opt-in only: one entry per direct message in a 1:1 chat, the other
    * person's username and the time. Message text is never kept.
    */
   dms?: { username: string; ts: number }[];

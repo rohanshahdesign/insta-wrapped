@@ -37,7 +37,7 @@ export const EXPORT_GUIDES: Record<Platform, { label: string; intro: string; ste
       },
       {
         title: "Pick your Instagram profile",
-        body: "Select the Instagram account, then choose “All available information” — or “Some of your information” and tick the categories listed below.",
+        body: "Select the Instagram account, then choose “All available information”, or “Some of your information” and tick the categories listed below.",
       },
       SHARED_SETTINGS,
     ],
@@ -60,16 +60,16 @@ export const EXPORT_GUIDES: Record<Platform, { label: string; intro: string; ste
       },
       {
         title: "Pick your Instagram profile",
-        body: "Select the Instagram account, then choose “All available information” — or “Some of your information” and tick the categories listed below.",
+        body: "Select the Instagram account, then choose “All available information”, or “Some of your information” and tick the categories listed below.",
       },
       SHARED_SETTINGS,
     ],
     outro:
-      "Meta notifies you when it’s ready (minutes to a few days). Download it from the same screen — it lands in your Downloads folder — then pick the ZIP here. Large exports are easier on a computer.",
+      "Meta notifies you when it’s ready (minutes to a few days). Download it from the same screen (it lands in your Downloads folder), then pick the ZIP here. Large exports are easier on a computer.",
   },
   web: {
     label: "Web",
-    intro: "On instagram.com in any desktop or mobile browser — usually the easiest route for big accounts.",
+    intro: "On instagram.com in any desktop or mobile browser. Usually the easiest route for big accounts.",
     steps: [
       {
         title: "Open Accounts Center",
@@ -83,12 +83,12 @@ export const EXPORT_GUIDES: Record<Platform, { label: string; intro: string; ste
       },
       {
         title: "Pick your Instagram profile",
-        body: "Select the Instagram account, then choose “All available information” — or “Some of your information” and tick the categories listed below.",
+        body: "Select the Instagram account, then choose “All available information”, or “Some of your information” and tick the categories listed below.",
       },
       SHARED_SETTINGS,
     ],
     outro:
-      "You’ll get an email when it’s ready. Download it from Download your information → Available downloads (links expire after a few days) and drop the ZIP here — don’t unzip it.",
+      "You’ll get an email when it’s ready. Download it from Download your information → Available downloads (links expire after a few days) and drop the ZIP here. Don’t unzip it.",
   },
 };
 
@@ -103,4 +103,4 @@ export const RECOMMENDED_CATEGORIES = [
   "Ads information (videos watched, posts viewed)",
 ];
 
-export const NOT_NEEDED = "Messages — we never open them, so feel free to leave them out.";
+export const NOT_NEEDED = "Messages. We don’t need them, so feel free to leave them out.";

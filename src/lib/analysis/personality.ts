@@ -115,7 +115,7 @@ export function pickArchetype(i: PersonalityInput): { primary: Archetype; all: A
       key: "double-tapper",
       name: "The Double-Tapper",
       tagline: "Steady, generous, everywhere at once.",
-      rule: "Shown when no other archetype’s rule is met — likes make up most of your activity.",
+      rule: "Shown when no other archetype’s rule is met. Likes make up most of your activity.",
       strength: 1,
       evidence:
         i.likes !== null

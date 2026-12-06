@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
  * Full-bleed WebGL colour field: domain-warped fractal noise blending three
  * palette colours, with film grain and a vignette. Colours ease towards new
  * props, so the background "breathes" into each chapter's palette.
- * Raw WebGL1 — no 3D library. Falls back to a CSS gradient when unavailable.
+ * Raw WebGL1, no 3D library. Falls back to a CSS gradient when unavailable.
  */
 
 const VERT = `

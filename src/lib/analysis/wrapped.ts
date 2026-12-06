@@ -1,5 +1,5 @@
 /**
- * Pipeline steps 8–10 (PRD §11): date-range filtering, metric calculation and
+ * Pipeline steps 8 to 10 (PRD §11): date-range filtering, metric calculation and
  * session detection. Produces everything the story cards render, plus a
  * provenance record (MetricResult) for every number shown.
  */
@@ -98,7 +98,7 @@ export interface ReelsReport {
   byMonth: Bucket[];
   /** Records per day of the watch window (only when it is ≤ 62 days). */
   byDay: Bucket[] | null;
-  /** Sum of session spans plus a short tail per session — an estimate, not screen time. */
+  /** Sum of session spans plus a short tail per session, an estimate, not screen time. */
   estimatedSeconds: number;
   peakDay: Bucket;
   peakHour: number;
@@ -196,7 +196,7 @@ export function resolvePeriod(parsed: ParsedExport, settings: AnalysisSettings):
     return {
       startKey: p.start,
       endKey: p.end,
-      label: `${formatDayKey(p.start, { year: true })} – ${formatDayKey(p.end, { year: true })}`,
+      label: `${formatDayKey(p.start, { year: true })} to ${formatDayKey(p.end, { year: true })}`,
       title: "Your Instagram, developed",
     };
   }
@@ -205,7 +205,7 @@ export function resolvePeriod(parsed: ParsedExport, settings: AnalysisSettings):
   return {
     startKey: first,
     endKey: last,
-    label: `${first.slice(0, 4)}–${last.slice(0, 4)}`,
+    label: `${first.slice(0, 4)} to ${last.slice(0, 4)}`,
     title: "Your whole Instagram story",
   };
 }
@@ -255,7 +255,7 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
     settings.lateNightStartHour <= settings.lateNightEndHour
       ? h >= settings.lateNightStartHour && h < settings.lateNightEndHour
       : h >= settings.lateNightStartHour || h < settings.lateNightEndHour;
-  const lateLabel = `${formatHour(settings.lateNightStartHour)}–${formatHour(settings.lateNightEndHour)}`;
+  const lateLabel = `${formatHour(settings.lateNightStartHour)} and ${formatHour(settings.lateNightEndHour)}`;
 
   const available = Object.fromEntries(parsed.coverage.map((c) => [c.key, c.found])) as Record<
     CategoryKey,
@@ -315,7 +315,7 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
   }
 
   // Categories whose history starts well after the period does (Instagram
-  // often exports only recent story interactions) — they inflate late months.
+  // often exports only recent story interactions), they inflate late months.
   const partialCoverage: PartialCoverage[] = [];
   for (const cat of INTERACTION_CATEGORIES) {
     const catRows = interactions.filter((r) => r.e.category === cat);
@@ -640,7 +640,7 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
   countMetric("comments_made", "Comments made", counts.comments, "comments", "Deleted or unavailable comments may be absent.");
   countMetric("saves", "Posts saved", counts.saves, "saved", "Only items still saved at export time are included; the creator may not be identifiable.");
   countMetric("story_interactions", "Story interactions", counts.storyInteractions, "story_interactions", "Includes story likes, polls, quizzes, sliders and questions where present.");
-  countMetric("new_follows", "Accounts followed", counts.newFollows, "following", "Only accounts you still follow at export time — unfollowed accounts don’t appear.");
+  countMetric("new_follows", "Accounts followed", counts.newFollows, "following", "Only accounts you still follow at export time. Unfollowed accounts don’t appear.");
   countMetric("watch_events", "Video/Reel watch records", counts.watchEvents, "watch_videos", "Not necessarily unique Reels or completed views; history usually covers only a recent window.");
   add({
     key: "total_interactions",
@@ -740,11 +740,11 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
       key: "watch_coverage",
       label: "Watch-history coverage",
       value: reels.coverageDays,
-      display: `${formatDayKey(reels.coverageStart, { year: true })} – ${formatDayKey(reels.coverageEnd, { year: true })}`,
+      display: `${formatDayKey(reels.coverageStart, { year: true })} to ${formatDayKey(reels.coverageEnd, { year: true })}`,
       sourceCategories: ["watch_videos"],
       calculation: "First and last watch-history record within the selected period.",
       coverageNote: reels.isRecentOnly
-        ? "Instagram only included a recent window of watch history, so Reels cards describe that window — they are not extrapolated to the full period."
+        ? "Instagram only included a recent window of watch history, so Reels cards describe that window. They are not extrapolated to the full period."
         : "",
       kind: "measured",
       confidence: "high",
@@ -757,7 +757,7 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
         display: reels.sessions.count.toLocaleString(),
         sourceCategories: ["watch_videos"],
         calculation: `Watch records sorted by time; a new session starts when the gap to the previous record exceeds ${settings.sessionGapMinutes} min (rule ${SESSION_RULE_VERSION}).`,
-        coverageNote: "A derived estimate — not Instagram’s own idea of a session.",
+        coverageNote: "A derived estimate, not Instagram’s own idea of a session.",
         kind: "derived",
         confidence: "medium",
       });

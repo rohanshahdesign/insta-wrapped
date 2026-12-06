@@ -67,7 +67,7 @@ export async function listZipEntries(blob: Blob): Promise<ZipEntry[]> {
   }
   if (eocd < 0) {
     throw new ZipError(
-      "The ZIP looks incomplete — the download may have been cut off. Try downloading it again.",
+      "The ZIP looks incomplete. The download may have been cut off. Try downloading it again.",
       "truncated",
     );
   }
@@ -93,7 +93,7 @@ export async function listZipEntries(blob: Blob): Promise<ZipEntry[]> {
 
   if (cdOffset + cdSize > size) {
     throw new ZipError(
-      "The ZIP looks incomplete — the download may have been cut off. Try downloading it again.",
+      "The ZIP looks incomplete. The download may have been cut off. Try downloading it again.",
       "truncated",
     );
   }

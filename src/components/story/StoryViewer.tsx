@@ -83,7 +83,7 @@ export function StoryViewer({
     [index, cards.length, onClose],
   );
 
-  // Progress loop — writes straight to the DOM to avoid re-rendering cards.
+  // Progress loop, writes straight to the DOM to avoid re-rendering cards.
   const stopped = paused || held || sharing || !!reduce;
   useEffect(() => {
     let raf = 0;

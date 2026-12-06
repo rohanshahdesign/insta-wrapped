@@ -16,7 +16,7 @@ export interface CardProps {
   active: boolean;
   /** Render the final state with no motion (thumbnails, image export). */
   still?: boolean;
-  /** Username formatter — applies redaction when enabled. */
+  /** Username formatter, applies redaction when enabled. */
   name: (u: string) => string;
 }
 
@@ -223,7 +223,7 @@ function Cover({ w, active, still }: CardProps) {
         <span className="c-serif">developed.</span>
       </motion.h1>
       <motion.p className="cover__sub" variants={rise}>
-        The likes, saves, creators and late-night rabbit holes — told through your own data.
+        The likes, saves, creators and late-night rabbit holes, told through your own data.
       </motion.p>
       <div style={{ height: 34 }} />
       <Foot>Made on your device. Nothing was uploaded.</Foot>
@@ -577,7 +577,7 @@ function Personality({ w, active, still }: CardProps) {
         <b>Why</b>
         {p.evidence}
       </motion.div>
-      <Foot>Just for fun — a label from simple rules, not a psychological assessment.</Foot>
+      <Foot>Just for fun: a label from simple rules, not a psychological assessment.</Foot>
     </Shell>
   );
 }
@@ -683,13 +683,13 @@ function Rhythm({ w, active, still }: CardProps) {
       <div className="stats3" style={{ marginTop: 8 }}>
         <motion.div className="stat" variants={rise}>
           <Calendar className="stat__i" width={18} height={18} />
-          <div className="stat__v">{w.peaks.weekday?.label.slice(0, 3) ?? "—"}</div>
+          <div className="stat__v">{w.peaks.weekday?.label.slice(0, 3) ?? "None"}</div>
           <div className="stat__l">busiest weekday</div>
         </motion.div>
         <motion.div className="stat" variants={rise}>
           <Moon className="stat__i" width={18} height={18} />
           <div className="stat__v">{Math.round(late * 100)}%</div>
-          <div className="stat__l">between {formatHour(w.settings.lateNightStartHour)}–{formatHour(w.settings.lateNightEndHour)}</div>
+          <div className="stat__l">between {formatHour(w.settings.lateNightStartHour)} and {formatHour(w.settings.lateNightEndHour)}</div>
         </motion.div>
         <motion.div className="stat" variants={rise}>
           <ClockIcon className="stat__i" width={18} height={18} />
@@ -732,7 +732,7 @@ function Reels({ w, active, still, name }: CardProps) {
         )}
       </motion.h2>
       <motion.span className="cov-pill" variants={rise}>
-        ● {formatDayKey(r.coverageStart)} – {formatDayKey(r.coverageEnd)} · {r.coverageDays} days of history
+        ● {formatDayKey(r.coverageStart)} to {formatDayKey(r.coverageEnd)} · {r.coverageDays} days of history
       </motion.span>
       <motion.div className="c-display reels__num" variants={rise}>
         <CountUp value={r.events} active={active} still={still} />
@@ -818,7 +818,7 @@ function Doomscroll({ w, active, still }: CardProps) {
       </motion.div>
       <motion.p className="doom__span-note" variants={rise}>
         ≈ {formatDuration(r.estimatedSeconds)} across {r.coverageDays} {r.coverageDays === 1 ? "day" : "days"} of watch history
-        ({formatDayKey(r.coverageStart)} – {formatDayKey(r.coverageEnd)}), about {fmt(perDay)} min a day. Estimated from gaps between Reels.
+        ({formatDayKey(r.coverageStart)} to {formatDayKey(r.coverageEnd)}), about {fmt(perDay)} min a day. Estimated from gaps between Reels.
       </motion.p>
       <motion.div className="doom__grid" variants={rise}>
         <div className="doom__cell">
