@@ -959,9 +959,9 @@ function AppTime({ w, active, still }: CardProps) {
       <motion.div className="apptime__why" variants={rise}>
         <Info width={13} height={13} />
         <span>
-          <b>Why “at least”?</b> Instagram doesn’t export screen time. We add up sessions from everything you did that left a timestamp.
+          <b>Why “at least”?</b> Instagram doesn’t export screen time, so we add up sessions from everything that left a timestamp.
           {t.richFrom && t.richPerDay !== null && t.sparsePerDay !== null
-            ? ` Since ${formatDayKey(t.richFrom)}, when your watch history starts, that’s about ${fmt(t.richPerDay)} min a day, against ${fmt(t.sparsePerDay)} before it, when only taps were recorded.`
+            ? ` From ${formatDayKey(t.richFrom)} your export also logs every Reel you watched, and you average ${fmt(t.richPerDay)} min a day. Before that, only likes, comments and saves were logged, which shows up as ${fmt(t.sparsePerDay)} min a day. Your real year is likely higher.`
             : " Scrolling without tapping leaves no trace, so your real number is higher."}
         </span>
       </motion.div>
