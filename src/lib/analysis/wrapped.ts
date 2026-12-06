@@ -15,6 +15,7 @@ import {
   CARD_THRESHOLDS,
   DOOMSCROLL_RULE,
   INTERACTION_WEIGHTS,
+  WATCH_TIME_RULE,
   PARSER_VERSION,
   SESSION_RULE_VERSION,
 } from "../config/rules";
@@ -48,6 +49,23 @@ export interface Bucket {
   count: number;
 }
 
+/** Interactions in one timeline bucket, split by kind. */
+export interface BucketParts {
+  likes: number;
+  commentLikes: number;
+  comments: number;
+  saves: number;
+  story: number;
+}
+
+/** An interaction category whose records only start partway through the period. */
+export interface PartialCoverage {
+  category: CategoryKey;
+  label: string;
+  sinceKey: string;
+  share: number;
+}
+
 export interface CreatorRank {
   username: string;
   score: number;
@@ -55,6 +73,8 @@ export interface CreatorRank {
   comments: number;
   saves: number;
   story: number;
+  /** 1:1 direct messages (opt-in), both directions. */
+  messages: number;
 }
 
 export interface Moment {
@@ -74,6 +94,12 @@ export interface ReelsReport {
   isRecentOnly: boolean;
   byHour: number[];
   byWeekday: number[];
+  /** Records per calendar month of the watch window. */
+  byMonth: Bucket[];
+  /** Records per day of the watch window (only when it is ≤ 62 days). */
+  byDay: Bucket[] | null;
+  /** Sum of session spans plus a short tail per session — an estimate, not screen time. */
+  estimatedSeconds: number;
   peakDay: Bucket;
   peakHour: number;
   peakMonth: Bucket | null;
@@ -116,7 +142,11 @@ export interface WrappedData {
     number | null
   >;
   totalInteractions: number;
-  timeline: { unit: "month" | "year"; buckets: Bucket[] };
+  timeline: { unit: "month" | "year"; buckets: (Bucket & { parts: BucketParts })[] };
+  /** Categories that only cover part of the period (they skew the timeline). */
+  partialCoverage: PartialCoverage[];
+  /** Whether DMs were counted towards creator ranking. */
+  dmsCounted: boolean;
   heatmap: { startKey: string; days: { key: string; count: number }[] } | null;
   weekday: number[]; // Sun..Sat
   hours: number[];
@@ -263,13 +293,39 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
   const hours = new Array(24).fill(0);
   const byDay = new Map<string, number>();
   const byMonth = new Map<string, number>();
+  const partsByMonth = new Map<string, BucketParts>();
+  const emptyParts = (): BucketParts => ({ likes: 0, commentLikes: 0, comments: 0, saves: 0, story: 0 });
+  const PART_OF: Partial<Record<CategoryKey, keyof BucketParts>> = {
+    likes_posts: "likes",
+    likes_comments: "commentLikes",
+    comments: "comments",
+    saved: "saves",
+    story_interactions: "story",
+  };
   let late = 0;
-  for (const { p } of interactions) {
+  for (const { e, p } of interactions) {
     weekday[p.weekday]++;
     hours[p.hour]++;
     byDay.set(p.dayKey, (byDay.get(p.dayKey) ?? 0) + 1);
     byMonth.set(p.monthKey, (byMonth.get(p.monthKey) ?? 0) + 1);
+    const parts = partsByMonth.get(p.monthKey) ?? emptyParts();
+    parts[PART_OF[e.category]!]++;
+    partsByMonth.set(p.monthKey, parts);
     if (inLate(p.hour)) late++;
+  }
+
+  // Categories whose history starts well after the period does (Instagram
+  // often exports only recent story interactions) — they inflate late months.
+  const partialCoverage: PartialCoverage[] = [];
+  for (const cat of INTERACTION_CATEGORIES) {
+    const catRows = interactions.filter((r) => r.e.category === cat);
+    if (!catRows.length) continue;
+    const since = catRows[0].p.dayKey;
+    const cov = parsed.coverage.find((c) => c.key === cat);
+    const coverageStart = cov?.firstTimestamp ? local(cov.firstTimestamp).dayKey : since;
+    const lateStart = daysBetween(startKey, coverageStart) > 45 && coverageStart <= endKey;
+    const share = catRows.length / Math.max(1, interactions.length);
+    if (lateStart && share >= 0.1) partialCoverage.push({ category: cat, label: cov?.label ?? cat, sinceKey: coverageStart, share });
   }
 
   // Timeline buckets
@@ -296,14 +352,21 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
         key: k,
         label: MONTHS_SHORT[Number(k.slice(5, 7)) - 1],
         count: byMonth.get(k) ?? 0,
+        parts: partsByMonth.get(k) ?? emptyParts(),
       })),
     };
   } else {
-    const byYear = new Map<string, number>();
-    for (const k of months) byYear.set(k.slice(0, 4), (byYear.get(k.slice(0, 4)) ?? 0) + (byMonth.get(k) ?? 0));
+    const byYear = new Map<string, { count: number; parts: BucketParts }>();
+    for (const k of months) {
+      const y = byYear.get(k.slice(0, 4)) ?? { count: 0, parts: emptyParts() };
+      y.count += byMonth.get(k) ?? 0;
+      const mp = partsByMonth.get(k);
+      if (mp) for (const key of Object.keys(mp) as (keyof BucketParts)[]) y.parts[key] += mp[key];
+      byYear.set(k.slice(0, 4), y);
+    }
     timeline = {
       unit: "year",
-      buckets: [...byYear.entries()].map(([k, count]) => ({ key: k, label: `’${k.slice(2)}`, count })),
+      buckets: [...byYear.entries()].map(([k, v]) => ({ key: k, label: `’${k.slice(2)}`, count: v.count, parts: v.parts })),
     };
   }
 
@@ -374,15 +437,17 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
   });
 
   // ── Creators ──
+  const me = settings.ownUsername?.toLowerCase() || null;
+  const isMe = (u: string | null) => !!me && u === me;
   const creators = new Map<string, CreatorRank>();
   const distinct = new Set<string>();
   for (const { e } of interactions) {
-    if (!e.targetUsername) continue;
+    if (!e.targetUsername || isMe(e.targetUsername)) continue;
     distinct.add(e.targetUsername);
     if (e.eventType === "comment_like") continue; // target is the comment's author; semantics differ
     const c =
       creators.get(e.targetUsername) ??
-      { username: e.targetUsername, score: 0, likes: 0, comments: 0, saves: 0, story: 0 };
+      { username: e.targetUsername, score: 0, likes: 0, comments: 0, saves: 0, story: 0, messages: 0 };
     if (e.eventType === "like") {
       c.likes++;
       c.score += INTERACTION_WEIGHTS.like;
@@ -398,6 +463,20 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
     }
     creators.set(e.targetUsername, c);
   }
+  const dmsCounted = !!(settings.includeDms && parsed.dms);
+  if (dmsCounted) {
+    for (const d of parsed.dms!) {
+      if (isMe(d.username)) continue;
+      const k = local(d.ts).dayKey;
+      if (k < startKey || k > endKey) continue;
+      const c =
+        creators.get(d.username) ??
+        { username: d.username, score: 0, likes: 0, comments: 0, saves: 0, story: 0, messages: 0 };
+      c.messages++;
+      c.score += INTERACTION_WEIGHTS.message;
+      creators.set(d.username, c);
+    }
+  }
   const ranked = [...creators.values()]
     .filter((c) => c.score >= 2)
     .sort((a, b) => b.score - a.score || a.username.localeCompare(b.username));
@@ -410,7 +489,7 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
     const m = new Map<string, number>();
     const bm = new Map<string, number>();
     for (const r of savedRows) {
-      if (r.e.targetUsername) m.set(r.e.targetUsername, (m.get(r.e.targetUsername) ?? 0) + 1);
+      if (r.e.targetUsername && !isMe(r.e.targetUsername)) m.set(r.e.targetUsername, (m.get(r.e.targetUsername) ?? 0) + 1);
       bm.set(r.p.monthKey, (bm.get(r.p.monthKey) ?? 0) + 1);
     }
     const oldest = parsed.events.find((e) => e.category === "saved");
@@ -449,7 +528,7 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
       days.set(p.dayKey, (days.get(p.dayKey) ?? 0) + 1);
       wMonths.set(p.monthKey, (wMonths.get(p.monthKey) ?? 0) + 1);
       if (inLate(p.hour)) wLate++;
-      if (e.targetUsername) authors.set(e.targetUsername, (authors.get(e.targetUsername) ?? 0) + 1);
+      if (e.targetUsername && !isMe(e.targetUsername)) authors.set(e.targetUsername, (authors.get(e.targetUsername) ?? 0) + 1);
     }
     const covStart = watchRows[0].p.dayKey;
     const covEnd = watchRows.at(-1)!.p.dayKey;
@@ -464,8 +543,31 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
       const a = local(s.start);
       return { ...s, label: momentLabel(a) };
     };
+    const tails = sessions.map((s) => (s.eventCount > 1 ? Math.min(WATCH_TIME_RULE.maxTailSeconds, s.spanSeconds / (s.eventCount - 1)) : WATCH_TIME_RULE.singleRecordSeconds));
+    const estimatedSeconds = Math.round(sessions.reduce((a, s, i) => a + s.spanSeconds + tails[i], 0));
+    const wMonthKeys: string[] = [];
+    for (let k = covStart.slice(0, 7); k <= covEnd.slice(0, 7); ) {
+      wMonthKeys.push(k);
+      const [yy, mm] = k.split("-").map(Number);
+      k = mm === 12 ? `${yy + 1}-01` : `${yy}-${String(mm + 1).padStart(2, "0")}`;
+    }
+    const byMonthW: Bucket[] = wMonthKeys.map((k) => ({
+      key: k,
+      label: `${MONTHS_SHORT[Number(k.slice(5, 7)) - 1]}${wMonthKeys.length > 12 ? ` ’${k.slice(2, 4)}` : ""}`,
+      count: wMonths.get(k) ?? 0,
+    }));
+    const byDayW: Bucket[] | null =
+      coverageDays <= 62
+        ? Array.from({ length: coverageDays }, (_, i) => {
+            const k = addDays(covStart, i);
+            return { key: k, label: formatDayKey(k), count: days.get(k) ?? 0 };
+          })
+        : null;
     reels = {
       events: watchRows.length,
+      byMonth: byMonthW,
+      byDay: byDayW,
+      estimatedSeconds,
       coverageStart: covStart,
       coverageEnd: covEnd,
       coverageDays,
@@ -671,6 +773,17 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
         confidence: "low",
       });
       add({
+        key: "estimated_watch_time",
+        label: "Estimated Reels time",
+        value: reels.estimatedSeconds,
+        display: formatDuration(reels.estimatedSeconds),
+        sourceCategories: ["watch_videos"],
+        calculation: `Sum over detected sessions of (last record − first record) plus one typical gap per session (capped at ${WATCH_TIME_RULE.maxTailSeconds}s; ${WATCH_TIME_RULE.singleRecordSeconds}s for single-record sessions).`,
+        coverageNote: "Only covers the watch history Instagram exported. Instagram does not export screen time, so this is an estimate from timestamps.",
+        kind: "derived",
+        confidence: "low",
+      });
+      add({
         key: "doomscroll_sessions",
         label: "Doomscroll sessions",
         value: reels.sessions.doomscrolls,
@@ -706,6 +819,8 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
     counts,
     totalInteractions,
     timeline,
+    partialCoverage,
+    dmsCounted,
     heatmap,
     weekday,
     hours,

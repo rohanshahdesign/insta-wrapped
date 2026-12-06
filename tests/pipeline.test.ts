@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { zipSync, strToU8 } from "fflate";
-import { ingestFiles, IngestError } from "@/lib/ingest";
+import { countDirectMessages, guessOwner, ingestFiles, IngestError } from "@/lib/ingest";
 import { buildWrapped, availableYears } from "@/lib/analysis/wrapped";
 import { selectCards } from "@/lib/story/cards";
 import type { AnalysisSettings } from "@/lib/types";
@@ -12,6 +12,8 @@ const settings = (over: Partial<AnalysisSettings> = {}): AnalysisSettings => ({
   sessionGapMinutes: 5,
   lateNightStartHour: 0,
   lateNightEndHour: 5,
+  ownUsername: null,
+  includeDms: false,
   ...over,
 });
 
@@ -20,7 +22,7 @@ describe("end-to-end pipeline on the sample export", async () => {
 
   it("never opens messages or personal information", () => {
     expect(parsed.stats.messagesPresent).toBe(true);
-    expect(parsed.stats.skippedSensitiveFiles).toBe(2);
+    expect(parsed.stats.skippedSensitiveFiles).toBe(4);
     expect(parsed.events.some((e) => e.sourceFile.includes("messages"))).toBe(false);
     expect(JSON.stringify(parsed)).not.toContain("PRIVATE");
     expect(JSON.stringify(parsed)).not.toContain("someone@example.com");
@@ -119,5 +121,48 @@ describe("validation errors", () => {
     const p = await ingestFiles([asFile(zip, "x.zip")]);
     expect(p.warnings.some((w) => w.file?.includes("saved_posts"))).toBe(true);
     expect(p.events).toHaveLength(1);
+  });
+});
+
+describe("own account, DMs, coverage skew and watch time", async () => {
+  const file = sampleZipFile();
+  const parsed = await ingestFiles([file]);
+
+  it("guesses the account name from the archive name", () => {
+    expect(guessOwner(["instagram-rohanxshah-2026-12-06-AbCdEf12.zip"])).toBe("rohanxshah");
+    expect(guessOwner(["instagram-rohanxshah-2026-12-06-x/your_instagram_activity/likes/liked_posts.json"])).toBe("rohanxshah");
+    expect(guessOwner(["export.zip"])).toBeNull();
+  });
+
+  it("leaves the user's own account out of rankings", () => {
+    const top = buildWrapped(parsed, settings()).topCreators[0].username;
+    const w = buildWrapped(parsed, settings({ ownUsername: top }));
+    expect(w.topCreators.map((c) => c.username)).not.toContain(top);
+  });
+
+  it("counts DMs only when opted in, without keeping message text", async () => {
+    const dms = await countDirectMessages([file]);
+    expect(dms.length).toBeGreaterThan(1000);
+    expect(JSON.stringify(dms)).not.toContain("sample message");
+    const withDms = { ...parsed, dms };
+    expect(buildWrapped(withDms, settings()).topCreators.every((c) => c.messages === 0)).toBe(true);
+    const w = buildWrapped(withDms, settings({ includeDms: true }));
+    expect(w.dmsCounted).toBe(true);
+    expect(w.topCreators.find((c) => c.username === "kiko.draws")!.messages).toBeGreaterThan(0);
+  });
+
+  it("splits each month by kind and keeps totals consistent", () => {
+    const w = buildWrapped(parsed, settings());
+    for (const b of w.timeline.buckets) {
+      const p = b.parts;
+      expect(p.likes + p.commentLikes + p.comments + p.saves + p.story).toBe(b.count);
+    }
+  });
+
+  it("estimates Reels time from sessions, at least the summed spans", () => {
+    const r = buildWrapped(parsed, settings()).reels!;
+    expect(r.estimatedSeconds).toBeGreaterThan(0);
+    expect(r.byMonth.reduce((a, b) => a + b.count, 0)).toBe(r.events);
+    if (r.byDay) expect(r.byDay.reduce((a, b) => a + b.count, 0)).toBe(r.events);
   });
 });

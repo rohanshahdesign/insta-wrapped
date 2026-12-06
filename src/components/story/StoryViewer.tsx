@@ -59,8 +59,14 @@ export function StoryViewer({
   const duration = DURATION[card.id] ?? DEFAULT_DURATION;
   const isLast = index === cards.length - 1;
 
+  // A tap on a card's chart pauses playback; moving on resumes it.
+  const pausedByTap = useRef(false);
   const go = useCallback(
     (delta: number) => {
+      if (pausedByTap.current) {
+        pausedByTap.current = false;
+        setPaused(false);
+      }
       const next = index + delta;
       if (next < 0) {
         elapsed.current = 0;
@@ -143,6 +149,18 @@ export function StoryViewer({
       return;
     }
     if (wasHeld || performance.now() - p.t > 260) return;
+    // The tap layer sits over the card; let interactive parts of a card
+    // (e.g. the month chart) take the tap instead of navigating.
+    const target = document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .map((el) => el.closest<HTMLElement>("[data-tap]"))
+      .find(Boolean);
+    if (target) {
+      target.click();
+      if (!paused) pausedByTap.current = true;
+      setPaused(true);
+      return;
+    }
     go(zone === "next" ? 1 : -1);
   };
   const onCancel = () => {

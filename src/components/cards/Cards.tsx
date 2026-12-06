@@ -5,8 +5,8 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import type { WrappedData } from "@/lib/analysis/wrapped";
 import type { CardId } from "@/lib/story/cards";
 import { INTERACTION_WEIGHTS, DOOMSCROLL_RULE } from "@/lib/config/rules";
-import { MONTHS_SHORT, formatDayKey, formatDuration, formatHour } from "@/lib/analysis/time";
-import { Bookmark, Calendar, Clock as ClockIcon, Comment, Flame, Heart, Moon, Reel, StoryRing, Sparkle, Users } from "../icons";
+import { MONTHS_LONG, MONTHS_SHORT, formatDayKey, formatDuration, formatHour } from "@/lib/analysis/time";
+import { Bookmark, Calendar, Clock as ClockIcon, Comment, Flame, Heart, Moon, Reel, StoryRing, Send, Sparkle, Users } from "../icons";
 import { SITE_HOST } from "@/lib/config/site";
 import "./cards.css";
 
@@ -100,6 +100,16 @@ function Foot({ children }: { children?: ReactNode }) {
       </span>
     </motion.div>
   );
+}
+
+/**
+ * Font size (px) at which a formatted number fits `width`. Funnel Display's
+ * tabular digits are ~0.56em wide and its comma ~0.28em at weight 700.
+ */
+function fitNumber(text: string, width: number, max: number) {
+  let em = 0;
+  for (const ch of text) em += /[0-9]/.test(ch) ? 0.56 : ch === "," || ch === "." ? 0.28 : 0.6;
+  return Math.min(max, Math.floor(width / Math.max(em, 0.1)));
 }
 
 function CountUp({
@@ -230,8 +240,7 @@ function BigNumber({ w, active, still }: CardProps) {
     { label: "Comments", v: w.counts.comments, Icon: Comment },
   ];
   const max = Math.max(1, ...rows.map((r) => r.v ?? 0));
-  const digits = fmt(w.totalInteractions).length;
-  const size = digits <= 3 ? 170 : digits <= 5 ? 132 : digits <= 6 ? 112 : 92;
+  const size = fitNumber(fmt(w.totalInteractions), 296, 170);
   return (
     <Shell
       className="card--big"
@@ -308,11 +317,25 @@ function Year({ w, active, still }: CardProps) {
   const max = Math.max(1, ...b.map((x) => x.count));
   const peakIdx = b.reduce((best, x, i) => (x.count > b[best].count ? i : best), 0);
   const peak = w.peaks.month;
+  const [sel, setSel] = useState<number | null>(null);
+  const shown = sel ?? peakIdx;
+  const cur = b[shown];
+  const isMonth = w.timeline.unit === "month";
+  const curName = isMonth ? MONTHS_LONG[Number(cur.key.slice(5, 7)) - 1] : cur.key;
+  const parts = (
+    [
+      [Heart, cur.parts.likes + cur.parts.commentLikes, "likes"],
+      [StoryRing, cur.parts.story, "story reactions"],
+      [Comment, cur.parts.comments, "comments"],
+      [Bookmark, cur.parts.saves, "saves"],
+    ] as const
+  ).filter(([, v]) => v > 0);
+  const partial = w.partialCoverage[0];
   return (
     <Shell className="card--year" active={active} still={still}>
       <Head left="02 · Your year in activity" right={w.periodLabel} />
       <motion.h2 className="c-display year__title" variants={rise}>
-        {w.timeline.unit === "month" && peak ? (
+        {isMonth && peak ? (
           <>
             {peak.label.split(" ")[0]}
             <br />
@@ -326,20 +349,44 @@ function Year({ w, active, still }: CardProps) {
           </>
         )}
       </motion.h2>
-      <motion.p variants={rise} style={{ margin: "10px 0 0", fontSize: 13, lineHeight: 1.4, color: "var(--c-dim)" }}>
-        {peak ? `${fmt(peak.count)} interactions in your busiest ${w.timeline.unit === "month" ? "month" : "stretch"}.` : null}
-      </motion.p>
-      <div className="months" role="img" aria-label="Interactions per month">
+      <motion.div className="year__readout" variants={rise} aria-live="polite">
+        <div className="year__readout-head">
+          <strong>{curName}</strong>
+          <span>{fmt(cur.count)} interactions</span>
+        </div>
+        <div className="year__parts">
+          {parts.length ? (
+            parts.map(([Icon, v, l]) => (
+              <span key={l} title={l}>
+                <Icon width={13} height={13} /> {fmt(v)}
+              </span>
+            ))
+          ) : (
+            <span>No recorded activity</span>
+          )}
+        </div>
+      </motion.div>
+      <div className="months" role="group" aria-label={`Interactions per ${isMonth ? "month" : "year"}. Tap a bar for details.`}>
         {b.map((x, i) => (
-          <div className="months__col" key={x.key} title={`${x.label}: ${fmt(x.count)}`}>
-            {i === peakIdx && <motion.span className="months__peak-val" variants={fade}>{fmt(x.count)}</motion.span>}
-            <motion.div
-              className={`months__bar ${i === peakIdx ? "months__bar--peak" : ""}`}
-              style={{ height: `${Math.max(2, (x.count / max) * 100)}%` }}
-              variants={growY(i)}
-            />
-            <span className="months__lbl">{w.timeline.unit === "month" ? MONTHS_SHORT[Number(x.key.slice(5, 7)) - 1][0] : x.label}</span>
-          </div>
+          <button
+            type="button"
+            className={`months__col ${i === shown ? "is-sel" : ""}`}
+            key={x.key}
+            data-tap=""
+            aria-pressed={i === shown}
+            aria-label={`${isMonth ? MONTHS_LONG[Number(x.key.slice(5, 7)) - 1] : x.key}: ${fmt(x.count)}`}
+            onClick={() => setSel(i)}
+            tabIndex={still ? -1 : 0}
+          >
+            <span className="months__track">
+              <motion.span
+                className={`months__bar ${i === peakIdx ? "months__bar--peak" : ""}`}
+                style={{ height: `${(x.count / max) * 100}%` }}
+                variants={growY(i)}
+              />
+            </span>
+            <span className="months__lbl">{isMonth ? MONTHS_SHORT[Number(x.key.slice(5, 7)) - 1][0] : x.label}</span>
+          </button>
         ))}
       </div>
       <Heatmap w={w} active={active} still={still} />
@@ -360,7 +407,11 @@ function Year({ w, active, still }: CardProps) {
           <div className="stat__l">different accounts</div>
         </motion.div>
       </div>
-      <Foot>Days are in {w.settings.timeZone.replace(/_/g, " ")}.</Foot>
+      <Foot>
+        {partial
+          ? `${partial.label} only go back to ${formatDayKey(partial.sinceKey)} in your export, so later months look busier.`
+          : `Bars are to scale. Days are in ${w.settings.timeZone.replace(/_/g, " ")}.`}
+      </Foot>
     </Shell>
   );
 }
@@ -406,6 +457,11 @@ function Creators({ w, active, still, name }: CardProps) {
                     <StoryRing width={13} height={13} /> {fmt(c.story)}
                   </span>
                 )}
+                {c.messages > 0 && (
+                  <span title="Direct messages">
+                    <Send width={13} height={13} /> {fmt(c.messages)}
+                  </span>
+                )}
               </div>
             </div>
           </motion.div>
@@ -413,7 +469,8 @@ function Creators({ w, active, still, name }: CardProps) {
       </div>
       <Foot>
         Ranked by like ×{INTERACTION_WEIGHTS.like}, save ×{INTERACTION_WEIGHTS.save}, comment ×{INTERACTION_WEIGHTS.comment}, story ×
-        {INTERACTION_WEIGHTS.story_interaction}. Our weights, not Instagram’s.
+        {INTERACTION_WEIGHTS.story_interaction}
+        {w.dmsCounted ? `, DM ×${INTERACTION_WEIGHTS.message}` : ""}. Our weights, not Instagram’s.
       </Foot>
     </Shell>
   );
@@ -525,34 +582,48 @@ function Personality({ w, active, still }: CardProps) {
   );
 }
 
+/**
+ * A real 12-hour clock face: 12 at the top, 3 at the right. AM hours are the
+ * inner ring, PM hours the outer ring, and the hand points at the peak hour.
+ */
 function Clock({ hours, active, still, peak }: { hours: number[]; active: boolean; still?: boolean; peak: number }) {
   const max = Math.max(1, ...hours);
-  const size = 270;
+  const size = 276;
   const c = size / 2;
-  const r0 = 34;
-  const len = 78;
+  const bands = { am: [22, 64], pm: [74, 112] } as const;
   const show = active || still;
+  const angle = (h: number) => (((h % 12) * 30 - 90) * Math.PI) / 180;
+  const pt = (h: number, r: number) => [c + Math.cos(angle(h)) * r, c + Math.sin(angle(h)) * r] as const;
+  const handEnd = pt(peak, (peak < 12 ? bands.am[0] : bands.pm[0]) - 6);
   return (
-    <svg className="clock" width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Activity by hour of day">
-      <circle cx={c} cy={c} r={r0 + len + 6} fill="none" stroke="rgba(255,243,224,.12)" strokeDasharray="1.5 5" />
-      <circle cx={c} cy={c} r={r0 - 9} fill="rgba(255,181,71,.08)" />
+    <svg className="clock" width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Activity by hour on a 12-hour clock. Peak at ${formatHour(peak)}.`}>
+      <circle cx={c} cy={c} r={bands.pm[1] + 6} fill="none" stroke="rgba(255,243,224,.12)" />
+      <circle cx={c} cy={c} r={(bands.am[1] + bands.pm[0]) / 2} fill="none" stroke="rgba(255,243,224,.08)" strokeDasharray="1.5 4" />
+      {Array.from({ length: 60 }, (_, m) => {
+        const a = ((m * 6 - 90) * Math.PI) / 180;
+        const r1 = bands.pm[1] + 6;
+        const r2 = r1 - (m % 5 === 0 ? 5 : 2.5);
+        return <line key={m} x1={c + Math.cos(a) * r1} y1={c + Math.sin(a) * r1} x2={c + Math.cos(a) * r2} y2={c + Math.sin(a) * r2} stroke="rgba(255,243,224,.28)" strokeWidth={m % 5 === 0 ? 1.4 : 0.8} />;
+      })}
       {hours.map((v, h) => {
-        const a = ((h * 15 - 90) * Math.PI) / 180;
-        const L = Math.max(4, (v / max) * len);
+        const [r0, r1] = h < 12 ? bands.am : bands.pm;
+        const L = Math.max(3, (v / max) * (r1 - r0));
+        const [x1, y1] = pt(h, r0);
+        const [x2, y2] = pt(h, r0 + L);
         return (
           <motion.line
             key={h}
-            x1={c + Math.cos(a) * r0}
-            y1={c + Math.sin(a) * r0}
-            x2={c + Math.cos(a) * (r0 + L)}
-            y2={c + Math.sin(a) * (r0 + L)}
-            stroke={h === peak ? "#ffb547" : "rgba(255,181,71,.42)"}
-            strokeWidth={7}
+            x1={x1}
+            y1={y1}
+            x2={x2}
+            y2={y2}
+            stroke={h === peak ? "#ffb547" : h < 12 ? "rgba(255,181,71,.34)" : "rgba(255,181,71,.52)"}
+            strokeWidth={h < 12 ? 6 : 9}
             strokeLinecap="round"
-            initial={still ? false : { opacity: 0, scale: 0.2 }}
-            animate={show ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.2 }}
+            initial={still ? false : { opacity: 0, scale: 0.3 }}
+            animate={show ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.3 }}
             style={{ originX: `${c}px`, originY: `${c}px`, transformBox: "view-box" }}
-            transition={{ duration: 0.9, ease: EASE, delay: 0.4 + h * 0.03 }}
+            transition={{ duration: 0.8, ease: EASE, delay: 0.35 + (h % 12) * 0.035 + (h < 12 ? 0 : 0.12) }}
           >
             <title>{`${formatHour(h)}: ${fmt(v)}`}</title>
           </motion.line>
@@ -560,21 +631,32 @@ function Clock({ hours, active, still, peak }: { hours: number[]; active: boolea
       })}
       {(
         [
-          [0, "12A"],
-          [6, "6A"],
-          [12, "12P"],
-          [18, "6P"],
+          [0, "12"],
+          [3, "3"],
+          [6, "6"],
+          [9, "9"],
         ] as const
       ).map(([h, l]) => {
-        const a = ((h * 15 - 90) * Math.PI) / 180;
-        const R = r0 + len + 17;
+        const [x, y] = pt(h, bands.pm[1] + 20);
         return (
-          <text key={l} x={c + Math.cos(a) * R} y={c + Math.sin(a) * R + 3} textAnchor="middle" fill="rgba(255,243,224,.55)" fontSize="9" fontFamily="Geist Mono Variable, monospace">
+          <text key={l} x={x} y={y + 3.5} textAnchor="middle" fill="rgba(255,243,224,.6)" fontSize="11" fontFamily="Funnel Sans Variable, sans-serif" fontWeight={600}>
             {l}
           </text>
         );
       })}
-      <circle cx={c} cy={c} r={3} fill="#ffb547" />
+      <motion.line
+        x1={c}
+        y1={c}
+        x2={handEnd[0]}
+        y2={handEnd[1]}
+        stroke="#fff3e0"
+        strokeWidth={2.5}
+        strokeLinecap="round"
+        initial={still ? false : { pathLength: 0, opacity: 0 }}
+        animate={show ? { pathLength: 1, opacity: 1 } : { pathLength: 0, opacity: 0 }}
+        transition={{ duration: 0.7, ease: EASE, delay: 0.9 }}
+      />
+      <circle cx={c} cy={c} r={4} fill="#ffb547" />
     </svg>
   );
 }
@@ -593,6 +675,10 @@ function Rhythm({ w, active, still }: CardProps) {
       </motion.div>
       <motion.div variants={fade}>
         <Clock hours={w.hours} active={active} still={still} peak={peak} />
+        <div className="clock__legend">
+          <span><i className="am" /> AM inner ring</span>
+          <span><i className="pm" /> PM outer ring</span>
+        </div>
       </motion.div>
       <div className="stats3" style={{ marginTop: 8 }}>
         <motion.div className="stat" variants={rise}>
@@ -611,16 +697,17 @@ function Rhythm({ w, active, still }: CardProps) {
           <div className="stat__l">weekend vs weekday pace</div>
         </motion.div>
       </div>
-      <Foot>Hours in {w.settings.timeZone.replace(/_/g, " ")}, from timestamped interactions.</Foot>
+      <Foot>Like a wall clock: 12 at the top. Hours in {w.settings.timeZone.replace(/_/g, " ")}, from timestamped interactions.</Foot>
     </Shell>
   );
 }
 
 function Reels({ w, active, still, name }: CardProps) {
   const r = w.reels!;
-  const wkMax = Math.max(1, ...r.byWeekday);
-  const order = [1, 2, 3, 4, 5, 6, 0];
-  const peakWd = r.byWeekday.indexOf(Math.max(...r.byWeekday));
+  const monthly = r.byMonth.length >= 2;
+  const series = monthly ? r.byMonth : r.byDay ?? r.byMonth;
+  const sMax = Math.max(1, ...series.map((x) => x.count));
+  const sPeak = series.reduce((best, x, i) => (x.count > series[best].count ? i : best), 0);
   return (
     <Shell
       className="card--reels"
@@ -653,11 +740,23 @@ function Reels({ w, active, still, name }: CardProps) {
       <motion.div className="c-serif" variants={rise} style={{ fontSize: 22, lineHeight: 1 }}>
         videos & Reels in your watch history
       </motion.div>
-      <div className="wk">
-        {order.map((d, i) => (
-          <div className="wk__col" key={d} title={`${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]}: ${fmt(r.byWeekday[d])}`}>
-            <motion.div className={`wk__bar ${d === peakWd ? "wk__bar--peak" : ""}`} style={{ height: `${(r.byWeekday[d] / wkMax) * 100}%` }} variants={growY(i)} />
-            <span className="wk__lbl">{"MTWTFSS"[i]}</span>
+      <motion.div className="wk__head" variants={rise}>
+        <span>{monthly ? "Month by month" : "Day by day"}</span>
+        <span>{monthly ? `${fmt(Math.round(r.events / r.byMonth.length))} a month on average` : `${fmt(Math.round(r.events / Math.max(1, r.coverageDays)))} a day on average`}</span>
+      </motion.div>
+      <div className="wk" style={{ gridTemplateColumns: `repeat(${series.length}, 1fr)`, gap: series.length > 16 ? 2 : 5 }}>
+        {series.map((x, i) => (
+          <div className="wk__col" key={x.key} title={`${x.label}: ${fmt(x.count)}`}>
+            <motion.div className={`wk__bar ${i === sPeak ? "wk__bar--peak" : ""}`} style={{ height: `${(x.count / sMax) * 100}%` }} variants={growY(Math.min(i, 12))} />
+            <span className="wk__lbl">
+              {monthly
+                ? series.length <= 12 || i % Math.ceil(series.length / 8) === 0
+                  ? MONTHS_SHORT[Number(x.key.slice(5, 7)) - 1]
+                  : ""
+                : i === 0 || i === series.length - 1
+                  ? x.label.replace(/^(\w{3})\w*/, "$1")
+                  : ""}
+            </span>
           </div>
         ))}
       </div>
@@ -684,7 +783,10 @@ function Reels({ w, active, still, name }: CardProps) {
 }
 
 function Doomscroll({ w, active, still }: CardProps) {
-  const s = w.reels!.sessions!;
+  const r = w.reels!;
+  const s = r.sessions!;
+  const mins = Math.round(r.estimatedSeconds / 60);
+  const perDay = Math.round(mins / Math.max(1, r.coverageDays));
   return (
     <Shell
       className="card--doom"
@@ -706,40 +808,45 @@ function Doomscroll({ w, active, still }: CardProps) {
     >
       <Head left="08 · The doomscroll report" right="Estimate" />
       <motion.h2 className="c-display doom__title" variants={rise}>
-        Your longest
+        Time on
         <br />
-        <span className="c-serif">rabbit hole.</span>
+        <span className="c-serif">Reels.</span>
       </motion.h2>
-      <motion.div className="c-display doom__span" variants={rise}>
-        {formatDuration(s.longestBySpan.spanSeconds)}
+      <motion.div className="c-display doom__span" variants={rise} style={{ fontSize: fitNumber(`${fmt(mins)}`, 200, 84) }}>
+        {fmt(mins)}
+        <span className="doom__unit">min</span>
       </motion.div>
       <motion.p className="doom__span-note" variants={rise}>
-        From first to last record in one session on {s.longestBySpan.label.split(" · ")[0]} — a span between timestamps, not actual watch time.
+        ≈ {formatDuration(r.estimatedSeconds)} across {r.coverageDays} {r.coverageDays === 1 ? "day" : "days"} of watch history
+        ({formatDayKey(r.coverageStart)} – {formatDayKey(r.coverageEnd)}), about {fmt(perDay)} min a day. Estimated from gaps between Reels.
       </motion.p>
       <motion.div className="doom__grid" variants={rise}>
         <div className="doom__cell">
-          <Reel className="stat__i" width={18} height={18} />
+          <Flame className="stat__i" width={16} height={16} />
+          <div className="stat__v">{formatDuration(s.longestBySpan.spanSeconds)}</div>
+          <div className="stat__l">longest rabbit hole</div>
+        </div>
+        <div className="doom__cell">
+          <Reel className="stat__i" width={16} height={16} />
           <div className="stat__v">{fmt(s.longestByEvents.eventCount)}</div>
-          <div className="stat__l">records in one sitting — your one-more-Reel streak</div>
+          <div className="stat__l">Reels in one sitting</div>
         </div>
         <div className="doom__cell">
-          <Moon className="stat__i" width={18} height={18} />
+          <Moon className="stat__i" width={16} height={16} />
           <div className="stat__v">{fmt(s.afterMidnight)}</div>
-          <div className="stat__l">sessions that started after midnight</div>
+          <div className="stat__l">late-night sessions</div>
         </div>
         <div className="doom__cell">
-          <Flame className="stat__i" width={18} height={18} />
-          <div className="stat__v">{fmt(s.doomscrolls)}</div>
-          <div className="stat__l">doomscroll sessions (of {fmt(s.count)})</div>
-        </div>
-        <div className="doom__cell">
-          <ClockIcon className="stat__i" width={18} height={18} />
-          <div className="stat__v">{s.medianEvents % 1 ? s.medianEvents.toFixed(1) : s.medianEvents}</div>
-          <div className="stat__l">records in a typical session</div>
+          <ClockIcon className="stat__i" width={16} height={16} />
+          <div className="stat__v">
+            {fmt(s.doomscrolls)}
+            <small> / {fmt(s.count)}</small>
+          </div>
+          <div className="stat__l">sessions were doomscrolls</div>
         </div>
       </motion.div>
       <Foot>
-        Session = records less than {s.gapMinutes} min apart. Doomscroll = ≥{DOOMSCROLL_RULE.minEvents} records or ≥{DOOMSCROLL_RULE.minSpanMinutes} min. Estimates, not screen time.
+        Instagram doesn’t export screen time. Session = Reels under {s.gapMinutes} min apart; doomscroll = ≥{DOOMSCROLL_RULE.minEvents} Reels or ≥{DOOMSCROLL_RULE.minSpanMinutes} min.
       </Foot>
     </Shell>
   );

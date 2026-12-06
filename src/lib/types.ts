@@ -88,6 +88,13 @@ export interface ParsedExport {
     mediaFilesIgnored: number;
     messagesPresent: boolean;
   };
+  /** Account name guessed from the archive name (instagram-<username>-<date>…). */
+  ownerGuess: string | null;
+  /**
+   * Opt-in only: one entry per direct message in a 1:1 chat — the other
+   * person's username and the time. Message text is never kept.
+   */
+  dms?: { username: string; ts: number }[];
   /** Earliest/latest timestamp across every category. */
   firstTimestamp: number | null;
   lastTimestamp: number | null;
@@ -104,6 +111,10 @@ export interface AnalysisSettings {
   sessionGapMinutes: number;
   lateNightStartHour: number; // inclusive, local
   lateNightEndHour: number; // exclusive, local
+  /** The user's own account; left out of every ranking. */
+  ownUsername: string | null;
+  /** Count direct messages towards the inner circle (needs `ParsedExport.dms`). */
+  includeDms: boolean;
 }
 
 /** PRD §11 MetricResult, plus the measured/derived/playful distinction (§1). */

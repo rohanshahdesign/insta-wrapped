@@ -7,7 +7,7 @@ import { availableYears } from "@/lib/analysis/wrapped";
 import { formatDayKey, formatHour, listTimeZones, makeLocalizer } from "@/lib/analysis/time";
 import { CARD_THRESHOLDS } from "@/lib/config/rules";
 import { Arrow, ArrowLeft, CATEGORY_ICON, Check, Chevron, Info } from "./icons";
-import { Logo } from "./ui";
+import { Logo, Switch } from "./ui";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -16,12 +16,14 @@ export function Coverage({
   parsed,
   settings,
   onChange,
+  onLoadDms,
   onGenerate,
   onReset,
 }: {
   parsed: ParsedExport;
   settings: AnalysisSettings;
   onChange: (s: AnalysisSettings) => void;
+  onLoadDms: (onProgress?: (done: number, total: number) => void) => Promise<number>;
   onGenerate: () => void;
   onReset: () => void;
 }) {
@@ -32,6 +34,21 @@ export function Coverage({
   const last = parsed.lastTimestamp ? local(parsed.lastTimestamp).dayKey : null;
   const [customStart, setCustomStart] = useState(first ?? "");
   const [customEnd, setCustomEnd] = useState(last ?? "");
+  const [dmState, setDmState] = useState<{ busy: boolean; done: number; total: number; error?: string }>({ busy: false, done: 0, total: 0 });
+  const toggleDms = async (on: boolean) => {
+    if (!on) return onChange({ ...settings, includeDms: false });
+    if (!parsed.dms) {
+      setDmState({ busy: true, done: 0, total: 0 });
+      try {
+        await onLoadDms((done, total) => setDmState({ busy: true, done, total }));
+        setDmState({ busy: false, done: 0, total: 0 });
+      } catch {
+        setDmState({ busy: false, done: 0, total: 0, error: "Couldn’t read the chats in this export." });
+        return;
+      }
+    }
+    onChange({ ...settings, includeDms: true });
+  };
 
   const found = parsed.coverage.filter((c) => c.found);
   const missing = parsed.coverage.filter((c) => !c.found);
@@ -68,7 +85,7 @@ export function Coverage({
           </span>
           <span className="pill">{fmt(parsed.stats.recognizedFiles)} files read</span>
           {parsed.stats.mediaFilesIgnored > 0 && <span className="pill">{fmt(parsed.stats.mediaFilesIgnored)} {parsed.stats.mediaFilesIgnored === 1 ? "media file" : "photos & videos"} skipped</span>}
-          {parsed.stats.messagesPresent && <span className="pill">Messages found — left sealed</span>}
+          {parsed.stats.messagesPresent && <span className="pill">{settings.includeDms ? "Messages counted, not read" : "Messages found — left sealed"}</span>}
         </motion.div>
 
         <div className="cov__grid">
@@ -203,6 +220,44 @@ export function Coverage({
                   Instagram stores times in UTC. We assumed your browser’s timezone — change it if you spent the year elsewhere.
                 </span>
               </div>
+              <div className="field">
+                <label htmlFor="me">Your username</label>
+                <input
+                  id="me"
+                  className="input"
+                  placeholder="yourname"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={settings.ownUsername ?? ""}
+                  onChange={(e) => {
+                    const v = e.target.value.trim().replace(/^@/, "").toLowerCase();
+                    onChange({ ...settings, ownUsername: v || null });
+                  }}
+                />
+                <span className="field__hint">
+                  <Info width={14} height={14} />
+                  {parsed.ownerGuess && parsed.ownerGuess === settings.ownUsername
+                    ? "Read from your archive’s name. Your own account is left out of every ranking."
+                    : "Your own account is left out of every ranking."}
+                </span>
+              </div>
+              {parsed.stats.messagesPresent && (
+                <div className="field">
+                  <Switch on={settings.includeDms} onChange={(v) => void toggleDms(v)}>
+                    Count DMs in your inner circle
+                  </Switch>
+                  <span className="field__hint">
+                    <Info width={14} height={14} />
+                    {dmState.busy
+                      ? `Counting chats… ${dmState.total ? `${dmState.done} of ${dmState.total}` : ""}`
+                      : dmState.error ??
+                        (settings.includeDms && parsed.dms
+                          ? `${parsed.dms.length.toLocaleString("en-US")} messages counted from 1:1 chats. Only counts and dates are kept, never what was said.`
+                          : "Off by default. When on, we count messages per 1:1 chat on this device — never reading or keeping what was said.")}
+                  </span>
+                </div>
+              )}
               <details className="adv field">
                 <summary>
                   Advanced estimate settings <Chevron width={16} height={16} />

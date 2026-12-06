@@ -1,8 +1,8 @@
 "use client";
 
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ingestFiles, IngestError, type IngestProgress } from "@/lib/ingest";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { countDirectMessages, ingestFiles, IngestError, type IngestProgress } from "@/lib/ingest";
 import { availableYears, buildWrapped } from "@/lib/analysis/wrapped";
 import { browserTimeZone } from "@/lib/analysis/time";
 import { selectCards, type CardId, type CardMeta } from "@/lib/story/cards";
@@ -55,7 +55,16 @@ export function App() {
   const shareName = useCallback((u: string) => (hideNames ? redactUsername(u) : u), [hideNames]);
   const exporter = useCardExporter(wrapped, shareName);
 
+  const filesRef = useRef<File[]>([]);
+  const loadDms = useCallback(async (onProgress?: (done: number, total: number) => void) => {
+    if (!parsed) return 0;
+    const dms = parsed.dms ?? (await countDirectMessages(filesRef.current, onProgress));
+    setParsed({ ...parsed, dms });
+    return dms.length;
+  }, [parsed]);
+
   const handleFiles = useCallback(async (files: File[]) => {
+    filesRef.current = files;
     setError(null);
     setNotice(null);
     setStage("processing");
@@ -74,6 +83,8 @@ export function App() {
         sessionGapMinutes: DEFAULT_SESSION_GAP_MINUTES,
         lateNightStartHour: DEFAULT_LATE_NIGHT.startHour,
         lateNightEndHour: DEFAULT_LATE_NIGHT.endHour,
+        ownUsername: result.ownerGuess,
+        includeDms: false,
       });
       setStage("coverage");
       window.scrollTo({ top: 0 });
@@ -89,7 +100,7 @@ export function App() {
 
   const handleDemo = useCallback(() => {
     const zip = buildSampleZip({ year: 2026, utcOffsetHours: -new Date().getTimezoneOffset() / 60 });
-    void handleFiles([new File([zip.buffer as ArrayBuffer], "instagram-demo-export.zip", { type: "application/zip" })]);
+    void handleFiles([new File([zip.buffer as ArrayBuffer], "instagram-you.demo-2026-12-06-sample.zip", { type: "application/zip" })]);
   }, [handleFiles]);
 
   const reset = useCallback((message?: string) => {
@@ -163,6 +174,7 @@ export function App() {
               parsed={parsed}
               settings={settings}
               onChange={setSettings}
+              onLoadDms={loadDms}
               onGenerate={() => {
                 setStoryStart(0);
                 setStage("story");

@@ -265,6 +265,7 @@ export async function ingestFiles(
       mediaFilesIgnored,
       messagesPresent,
     },
+    ownerGuess: guessOwner(sources.map((s) => s.name).concat(allPaths.slice(0, 50))),
     firstTimestamp: events[0]?.timestampUtc ?? null,
     lastTimestamp: events.at(-1)?.timestampUtc ?? null,
   };
@@ -273,4 +274,60 @@ export async function ingestFiles(
 function shortPath(p: string) {
   const parts = p.split("/");
   return parts.slice(-2).join("/");
+}
+
+/**
+ * Instagram names the archive (and often its root folder)
+ * `instagram-<username>-<yyyy>-<mm>-<dd>-<id>`. That is the only place we
+ * learn the account name without opening personal_information.
+ */
+export function guessOwner(names: string[]): string | null {
+  for (const n of names) {
+    const base = n.split("/").find((seg) => /^instagram-/i.test(seg)) ?? n.split("/").pop() ?? "";
+    const m = base.match(/^instagram-([a-z0-9._]{1,30})-\d{4}-\d{2}-\d{2}/i);
+    if (m) return m[1].toLowerCase();
+  }
+  return null;
+}
+
+/**
+ * Opt-in: count direct messages per 1:1 chat. Reads only the inbox
+ * message_N.json files; keeps each message's timestamp and the chat's
+ * username (from the folder name, e.g. inbox/janedoe_1234567890) and
+ * throws the message text away immediately.
+ */
+export async function countDirectMessages(
+  files: File[],
+  onProgress?: (done: number, total: number) => void,
+): Promise<{ username: string; ts: number }[]> {
+  const sources: Source[] = [];
+  for (const f of files) sources.push(await openSource(f));
+  const msgFiles = sources
+    .flatMap((s) => s.json)
+    .filter((j) => /(^|\/)messages\/inbox\/[^/]+\/message_\d+\.json$/i.test(j.path));
+  const out: { username: string; ts: number }[] = [];
+  let done = 0;
+  for (const f of msgFiles) {
+    try {
+      const folder = f.path.split("/").at(-2) ?? "";
+      const username = folder.replace(/_\d+$/, "").toLowerCase();
+      const data = JSON.parse(new TextDecoder().decode(await f.read())) as {
+        participants?: unknown[];
+        messages?: { timestamp_ms?: unknown }[];
+      };
+      // 1:1 chats only; group chats have no single "person".
+      if (Array.isArray(data.participants) && data.participants.length === 2 && /^[a-z0-9._]{1,30}$/.test(username)) {
+        for (const m of data.messages ?? []) {
+          const ts = typeof m.timestamp_ms === "number" ? m.timestamp_ms : Number(m.timestamp_ms);
+          if (Number.isFinite(ts) && ts > 0) out.push({ username, ts });
+        }
+      }
+    } catch {
+      /* unreadable thread: skip */
+    }
+    done++;
+    onProgress?.(done, msgFiles.length);
+    if (done % 25 === 0) await new Promise((r) => setTimeout(r, 0));
+  }
+  return out;
 }

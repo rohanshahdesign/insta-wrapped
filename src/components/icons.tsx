@@ -109,6 +109,10 @@ export const Flame = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-4.2 4-6.4 4.5-11 3 1.9 5 4.5 5.4 7.3.8-.6 1.3-1.6 1.4-2.8 1.3 1.4 1.7 3.4 1.7 5 0 4.4-2.6 7.7-6.5 7.7z" /></svg>
 );
 
+export const Send = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><path d="M21 3.5L10.2 14.3M21 3.5l-6.6 17-4.2-6.2L4 10.1z" /></svg>
+);
+
 /** Activity-kind → icon, shared by cards, coverage and overview. */
 export const ACTIVITY_ICON = {
   likes: Heart,

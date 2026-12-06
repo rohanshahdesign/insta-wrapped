@@ -206,6 +206,19 @@ export function buildSampleExport(opts: SampleOptions = {}): Record<string, unkn
     participants: [{ name: "Friend" }],
     messages: [{ sender_name: "Friend", timestamp_ms: exportedAt * 1000, content: "PRIVATE — must never be parsed" }],
   };
+  // 1:1 chats (only opened when the user opts in to counting DMs).
+  const yearStart = Date.UTC(year, 0, 1);
+  const span = exportedAt * 1000 - yearStart;
+  for (const [username, n] of [["kiko.draws", 900], ["midnight.ramen", 240]] as const) {
+    files[`your_instagram_activity/messages/inbox/${username}_${n}0001/message_1.json`] = {
+      participants: [{ name: username }, { name: "You" }],
+      messages: Array.from({ length: n }, (_, i) => ({
+        sender_name: i % 2 ? "You" : username,
+        timestamp_ms: Math.round(yearStart + (span * (n - i)) / (n + 1) + ((i * 7919) % 3600) * 1000),
+        content: "(sample message)",
+      })),
+    };
+  }
   files["personal_information/personal_information/personal_information.json"] = {
     profile_user: [{ string_map_data: { Email: { value: "someone@example.com" } } }],
   };

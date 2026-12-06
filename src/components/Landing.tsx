@@ -124,7 +124,7 @@ function Hero({ onDemo }: { onDemo: () => void }) {
           <span className="pill">
             <Lock width={13} height={13} /> No login, no Meta API
           </span>
-          <span className="pill">Messages never opened</span>
+          <span className="pill">Messages stay closed</span>
           <span className="pill">Nothing stored</span>
         </motion.div>
       </motion.div>

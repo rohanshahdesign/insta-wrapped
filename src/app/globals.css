@@ -2041,3 +2041,16 @@ html.rm *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
 }
+
+.field__hint {
+  display: flex;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--cream-3);
+}
+
+.field__hint svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}

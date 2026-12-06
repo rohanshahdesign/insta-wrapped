@@ -1070,3 +1070,10 @@ that could receive data, which is what lets the privacy copy make its
     are the next gate, particularly for watch-history semantics.
 -   A Web Worker for parsing very large exports. Parsing currently yields
     to the UI between files.
+
+### v1.2 changes (December 2026)
+- **Own account excluded.** The account name is read from the archive name (`instagram-<username>-<date>-…`) and can be edited on the coverage screen. It is left out of creator, saved and Reels rankings and out of "different accounts".
+- **Opt-in DM counts.** These are off by default. When turned on, only `messages/inbox/*/message_N.json` files for 1:1 chats are read. The app keeps the other person's username (from the folder name) and each message's timestamp, and discards message text immediately. Each DM adds 0.25 to the inner-circle score.
+- **Year chart.** Bars are to scale, and tapping a month shows its likes, story reactions, comments and saves. If an interaction type only starts partway through the period (Instagram often exports only recent story interactions), the card says so, because that inflates recent months.
+- **Peak hour.** This is shown on a real 12-hour clock face, with AM hours on the inner ring and PM hours on the outer ring.
+- **Estimated Reels time.** This is the sum of session spans plus one typical gap per session (at most 45 s; 20 s for single-record sessions). It covers only the watch history Instagram exported and is labelled as an estimate. The Reels chart is shown by month when the history spans more than one month, otherwise by day.
