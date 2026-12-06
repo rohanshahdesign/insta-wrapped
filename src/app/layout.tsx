@@ -5,6 +5,7 @@ import "@fontsource-variable/geist-mono/index.css";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { SITE_URL } from "@/lib/config/site";
+import { AnalyticsInit } from "@/components/analytics/AnalyticsInit";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         {/* Anonymous, cookieless page views. Never sees the export: that stays in the browser. */}
         <Analytics />
+        <AnalyticsInit />
       </body>
     </html>
   );

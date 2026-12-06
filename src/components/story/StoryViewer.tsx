@@ -7,6 +7,7 @@ import type { CardMeta } from "@/lib/story/cards";
 import { StoryCard } from "../cards/Cards";
 import { CARD_SHADER, ShaderField } from "../ShaderField";
 import { ArrowLeft, Arrow, Close, Pause, Play, Share } from "../icons";
+import { track } from "@/lib/analytics";
 
 const DURATION: Partial<Record<string, number>> = { cover: 5200, summary: 11000, "big-number": 8000, doomscroll: 9500, reels: 9500 };
 const DEFAULT_DURATION = 8000;
@@ -58,6 +59,33 @@ export function StoryViewer({
   const card = cards[index];
   const duration = DURATION[card.id] ?? DEFAULT_DURATION;
   const isLast = index === cards.length - 1;
+
+  // Analytics: which cards were seen, how far people got, how they left.
+  const seen = useRef(new Set<string>());
+  const furthest = useRef(index);
+  const latest = useRef({ index, id: card.id });
+  latest.current = { index, id: card.id };
+  useEffect(() => {
+    const first = !seen.current.has(card.id);
+    seen.current.add(card.id);
+    furthest.current = Math.max(furthest.current, index);
+    track("story_card_viewed", { card_id: card.id, index, total: cards.length, first_view: first });
+    if (isLast && first) track("story_completed", { total: cards.length, cards_seen: seen.current.size });
+  }, [card.id, index, cards.length, isLast]);
+  useEffect(
+    () => () => {
+      track("story_closed", {
+        last_card: latest.current.id,
+        last_index: latest.current.index,
+        furthest_index: furthest.current,
+        total: cards.length,
+        cards_seen: seen.current.size,
+        completed: furthest.current >= cards.length - 1,
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   // A tap on a card's chart pauses playback; moving on resumes it.
   const pausedByTap = useRef(false);
@@ -156,6 +184,7 @@ export function StoryViewer({
       .map((el) => el.closest<HTMLElement>("[data-tap]"))
       .find(Boolean);
     if (target) {
+      track("card_interacted", { card_id: card.id, element: target.dataset.tap || "chart" });
       target.click();
       if (!paused) pausedByTap.current = true;
       setPaused(true);
@@ -170,6 +199,7 @@ export function StoryViewer({
   };
 
   const share = async () => {
+    track("share_clicked", { card_id: card.id, index });
     setSharing(true);
     try {
       await onShare(card);

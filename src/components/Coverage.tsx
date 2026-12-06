@@ -7,6 +7,7 @@ import { availableYears } from "@/lib/analysis/wrapped";
 import { formatDayKey, formatHour, listTimeZones, makeLocalizer } from "@/lib/analysis/time";
 import { CARD_THRESHOLDS } from "@/lib/config/rules";
 import { MISSING_TIPS } from "@/lib/ingest/categories";
+import { track } from "@/lib/analytics";
 import { Arrow, ArrowLeft, CATEGORY_ICON, Check, Chevron, Info } from "./icons";
 import { Logo, Switch } from "./ui";
 
@@ -37,6 +38,7 @@ export function Coverage({
   const [customEnd, setCustomEnd] = useState(last ?? "");
   const [dmState, setDmState] = useState<{ busy: boolean; done: number; total: number; error?: string }>({ busy: false, done: 0, total: 0 });
   const toggleDms = async (on: boolean) => {
+    track("setting_changed", { setting: "count_dms", value: on ? "on" : "off" });
     if (!on) return onChange({ ...settings, includeDms: false });
     if (!parsed.dms) {
       setDmState({ busy: true, done: 0, total: 0 });
@@ -60,7 +62,10 @@ export function Coverage({
   const watchDays =
     watch.firstTimestamp && watch.lastTimestamp ? Math.round((watch.lastTimestamp - watch.firstTimestamp) / 86_400_000) + 1 : 0;
 
-  const setPeriod = (period: PeriodSelection) => onChange({ ...settings, period });
+  const setPeriod = (period: PeriodSelection) => {
+    track("setting_changed", { setting: "period", value: period.kind });
+    onChange({ ...settings, period });
+  };
   const p = settings.period;
   const periodEvents =
     p.kind === "year" ? years.find((y) => y.year === p.year)?.events ?? 0 : p.kind === "all" ? parsed.events.length : null;
@@ -122,7 +127,7 @@ export function Coverage({
             </ul>
             <p className="tip__how">
               Tip: when you export, leave Customise information on <b>All available information</b>.{" "}
-              <a href="/export">See how</a>
+              <a href="/export" onClick={() => track("cta_clicked", { cta: "see_how", location: "missing_tip" })}>See how</a>
             </p>
           </motion.section>
         )}
@@ -247,7 +252,10 @@ export function Coverage({
               )}
               <div className="field">
                 <label htmlFor="tz">Time zone</label>
-                <select id="tz" className="select" value={settings.timeZone} onChange={(e) => onChange({ ...settings, timeZone: e.target.value })}>
+                <select id="tz" className="select" value={settings.timeZone} onChange={(e) => {
+                    track("setting_changed", { setting: "timezone" });
+                    onChange({ ...settings, timeZone: e.target.value });
+                  }}>
                   {zones.map((z) => (
                     <option key={z} value={z}>
                       {z.replace(/_/g, " ")}
@@ -273,6 +281,7 @@ export function Coverage({
                     const v = e.target.value.trim().replace(/^@/, "").toLowerCase();
                     onChange({ ...settings, ownUsername: v || null });
                   }}
+                  onBlur={() => track("setting_changed", { setting: "username", value: settings.ownUsername ? "set" : "empty" })}
                 />
                 <span className="field__hint">
                   <Info width={14} height={14} />
@@ -311,6 +320,7 @@ export function Coverage({
                     max={30}
                     value={settings.sessionGapMinutes}
                     onChange={(e) => onChange({ ...settings, sessionGapMinutes: Number(e.target.value) })}
+                    onPointerUp={() => track("setting_changed", { setting: "session_gap" })}
                   />
                   <span style={{ fontSize: 12.5, color: "var(--cream-3)" }}>
                     Reels watched closer together than this count as one scroll.

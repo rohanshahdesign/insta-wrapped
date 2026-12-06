@@ -17,6 +17,8 @@ import { StoryViewer } from "./story/StoryViewer";
 import { Overview } from "./story/Overview";
 import { useCardExporter } from "./story/useCardExporter";
 import { Grain, Toast } from "./ui";
+import { bucket, setContext, track, uploadErrorReason } from "@/lib/analytics";
+import { MISSING_TIPS } from "@/lib/ingest/categories";
 
 type Stage = "landing" | "processing" | "coverage" | "story" | "overview";
 
@@ -45,6 +47,10 @@ export function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  useEffect(() => {
+    track("stage_viewed", { stage });
+  }, [stage]);
+
   const wrapped = useMemo(() => (parsed && settings ? buildWrapped(parsed, settings) : null), [parsed, settings]);
   const selection = useMemo(() => (wrapped ? selectCards(wrapped) : null), [wrapped]);
 
@@ -63,8 +69,13 @@ export function App() {
     return dms.length;
   }, [parsed]);
 
-  const handleFiles = useCallback(async (files: File[]) => {
+  const handleFiles = useCallback(async (files: File[], method: "drop" | "picker" | "demo" = "picker") => {
     filesRef.current = files;
+    const isDemo = method === "demo";
+    setContext({ is_demo: isDemo });
+    const t0 = performance.now();
+    const totalMb = files.reduce((a, f) => a + f.size, 0) / 1e6;
+    track("upload_started", { method, file_count: files.length, size_mb: bucket(totalMb, [0, 10, 50, 200, 1000, 5000]) });
     setError(null);
     setNotice(null);
     setStage("processing");
@@ -88,7 +99,31 @@ export function App() {
       });
       setStage("coverage");
       window.scrollTo({ top: 0 });
+      const found = result.coverage.filter((c) => c.found).map((c) => c.key);
+      const missing = result.coverage.filter((c) => !c.found).map((c) => c.key);
+      const watch = result.coverage.find((c) => c.key === "watch_videos");
+      const watchDays =
+        watch?.firstTimestamp && watch.lastTimestamp ? Math.round((watch.lastTimestamp - watch.firstTimestamp) / 86_400_000) + 1 : 0;
+      track("upload_succeeded", {
+        method,
+        seconds: Math.round((performance.now() - t0) / 1000),
+        kinds_found: found,
+        kinds_missing: missing,
+        kinds_found_count: found.length,
+        missing_tip_shown: missing.some((k) => k in MISSING_TIPS),
+        has_watch_history: !!watch?.found,
+        watch_days: bucket(watchDays, [0, 7, 30, 60, 120, 365]),
+        activity: bucket(result.events.length),
+        years_available: years.length,
+        messages_present: result.stats.messagesPresent,
+        username_detected: !!result.ownerGuess,
+      });
     } catch (e) {
+      track("upload_failed", {
+        method,
+        seconds: Math.round((performance.now() - t0) / 1000),
+        reason: e instanceof IngestError ? uploadErrorReason(e.message, e.hint) : "crash",
+      });
       setError(
         e instanceof IngestError
           ? { message: e.message, hint: e.hint }
@@ -100,7 +135,7 @@ export function App() {
 
   const handleDemo = useCallback(() => {
     const zip = buildSampleZip({ year: 2026, utcOffsetHours: -new Date().getTimezoneOffset() / 60 });
-    void handleFiles([new File([zip.buffer as ArrayBuffer], "instagram-you.demo-2026-12-06-sample.zip", { type: "application/zip" })]);
+    void handleFiles([new File([zip.buffer as ArrayBuffer], "instagram-you.demo-2026-12-06-sample.zip", { type: "application/zip" })], "demo");
   }, [handleFiles]);
 
   const reset = useCallback((message?: string) => {
@@ -120,8 +155,10 @@ export function App() {
       try {
         const [res] = await exporter.exportCards([c.id]);
         const how = await shareOrDownload(res.blob, filename(c));
-        setToast(how === "shared" ? "Shared" : hideNames ? "Saved · usernames hidden" : "Saved to your downloads");
+        track("card_shared", { card_id: c.id, outcome: how, from: "story", usernames_hidden: hideNames });
+        if (how !== "cancelled") setToast(how === "shared" ? "Shared" : hideNames ? "Saved · usernames hidden" : "Saved to your downloads");
       } catch {
+        track("card_share_failed", { card_id: c.id });
         setToast("Couldn’t render that card");
       }
     },
@@ -134,6 +171,7 @@ export function App() {
       try {
         const [res] = await exporter.exportCards([c.id]);
         downloadBlob(res.blob, filename(c));
+        track("card_downloaded", { card_id: c.id, from: "overview", usernames_hidden: hideNames });
         setToast("Saved to your downloads");
       } catch {
         setToast("Couldn’t render that card");
@@ -150,11 +188,18 @@ export function App() {
       const out = await exporter.exportCards(cards.map((c) => c.id));
       const zip = await zipPngs(out.map((o, i) => ({ name: `${String(i + 1).padStart(2, "0")}-${o.id}.png`, blob: o.blob })));
       downloadBlob(zip, `instagram-wrapped-${wrapped.periodLabel.replace(/\W+/g, "-")}.zip`);
+      track("pack_downloaded", {
+        count: out.length,
+        of_available: selection.shown.length,
+        card_ids: out.map((o) => o.id),
+        usernames_hidden: hideNames,
+      });
       setToast(`${out.length} images saved`);
     } catch {
+      track("pack_download_failed", { count: cards.length });
       setToast("Couldn’t render the images");
     }
-  }, [exporter, included, selection, wrapped]);
+  }, [exporter, included, selection, wrapped, hideNames]);
 
   return (
     <MotionConfig reducedMotion={reducedMotion ? "always" : "user"}>
@@ -176,10 +221,23 @@ export function App() {
               onChange={setSettings}
               onLoadDms={loadDms}
               onGenerate={() => {
+                if (wrapped && selection) {
+                  track("wrapped_generated", {
+                    period: settings.period.kind,
+                    cards_shown: selection.shown.length,
+                    cards_hidden: selection.hidden.map((c) => c.id),
+                    personality: wrapped.personality.primary.key,
+                    dms_counted: wrapped.dmsCounted,
+                    timezone_changed: settings.timeZone !== browserTimeZone(),
+                  });
+                }
                 setStoryStart(0);
                 setStage("story");
               }}
-              onReset={() => reset()}
+              onReset={() => {
+                track("start_over_clicked", { from: "coverage" });
+                reset();
+              }}
             />
           )}
           {(stage === "overview" || stage === "story") && wrapped && selection && parsed && (
@@ -195,13 +253,20 @@ export function App() {
               reducedMotion={reducedMotion}
               setReducedMotion={setReducedMotion}
               onOpen={(i) => {
+                track("story_reopened", { card_id: selection.shown[i]?.id ?? "", index: i });
                 setStoryStart(i);
                 setStage("story");
               }}
               onDownloadOne={downloadOne}
               onDownloadAll={downloadAll}
-              onEdit={() => setStage("coverage")}
-              onDelete={() => reset("Your data has been cleared from this tab. Nothing was ever stored or uploaded.")}
+              onEdit={() => {
+                track("settings_reopened");
+                setStage("coverage");
+              }}
+              onDelete={() => {
+                track("data_deleted");
+                reset("Your data has been cleared from this tab. Nothing was ever stored or uploaded.");
+              }}
               busy={exporter.busy}
             />
           )}

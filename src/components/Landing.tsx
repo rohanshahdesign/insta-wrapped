@@ -4,13 +4,15 @@ import { AnimatePresence, motion, useMotionValue, useScroll, useSpring, useTrans
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { EXPORT_GUIDES, EXPORT_GUIDE_UPDATED, NOT_NEEDED, RECOMMENDED_CATEGORIES, type Platform } from "@/lib/config/exportGuide";
 import { Android, Apple, Arrow, Globe, Lock, Phone, Sparkle } from "./icons";
+import { track } from "@/lib/analytics";
+import { TrackSeen } from "./analytics/TrackSeen";
 import { KindBadge, Logo } from "./ui";
 import { ShaderField } from "./ShaderField";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 
 export interface LandingProps {
-  onFiles: (files: File[]) => void;
+  onFiles: (files: File[], method: "drop" | "picker") => void;
   onDemo: () => void;
   error: { message: string; hint?: string } | null;
   notice: string | null;
@@ -36,14 +38,15 @@ export function Landing({ onFiles, onDemo, error, notice }: LandingProps) {
           <Logo />
         </a>
         <div className="nav__links">
-          <a href="/export">How to export</a>
-          <a href="#chapters">What you get</a>
-          <a href="#honest">Our promise</a>
-          <a className="btn btn--sm" href="#upload">
+          <a href="/export" onClick={() => track("cta_clicked", { cta: "how_to_export", location: "nav" })}>How to export</a>
+          <a href="#chapters" onClick={() => track("cta_clicked", { cta: "what_you_get", location: "nav" })}>What you get</a>
+          <a href="#honest" onClick={() => track("cta_clicked", { cta: "our_promise", location: "nav" })}>Our promise</a>
+          <a className="btn btn--sm" href="#upload" onClick={() => track("cta_clicked", { cta: "get_my_wrapped", location: "nav" })}>
             Get my Wrapped <Arrow width={14} height={14} />
           </a>
         </div>
       </nav>
+      <TrackSeen selector="[data-track-section]" event="section_viewed" />
       <main id="top">
         <Hero onDemo={onDemo} />
         <Marquee />
@@ -113,10 +116,16 @@ function Hero({ onDemo }: { onDemo: () => void }) {
           Your likes, saves, comments, favourite accounts and late-night scrolling, turned into a recap of your year. Made from the data file Instagram gives you, right here in your browser.
         </motion.p>
         <motion.div className="hero__ctas" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.65 }}>
-          <a className="btn" href="#upload">
+          <a className="btn" href="#upload" onClick={() => track("cta_clicked", { cta: "upload_my_export", location: "hero" })}>
             Upload my export <Arrow />
           </a>
-          <button className="btn btn--ghost" onClick={onDemo}>
+          <button
+            className="btn btn--ghost"
+            onClick={() => {
+              track("cta_clicked", { cta: "try_demo", location: "hero" });
+              onDemo();
+            }}
+          >
             <Sparkle width={14} height={14} /> Try the demo
           </button>
         </motion.div>
@@ -268,7 +277,7 @@ function Marquee() {
 
 function UploadSection({ onFiles, onDemo, error, notice }: LandingProps) {
   return (
-    <section className="section" id="upload">
+    <section className="section" id="upload" data-track-section="upload">
       <div className="section__head" id="how">
         <div>
           <h2 className="display section__title">
@@ -292,8 +301,8 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
   const input = useRef<HTMLInputElement>(null);
   const depth = useRef(0);
 
-  const take = (list: FileList | null) => {
-    if (list?.length) onFiles(Array.from(list));
+  const take = (list: FileList | null, method: "drop" | "picker") => {
+    if (list?.length) onFiles(Array.from(list), method);
   };
 
   return (
@@ -323,7 +332,7 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
         e.preventDefault();
         depth.current = 0;
         setOver(false);
-        take(e.dataTransfer.files);
+        take(e.dataTransfer.files, "drop");
       }}
     >
       <div className="drop__bg" />
@@ -334,7 +343,7 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
         multiple
         hidden
         onChange={(e) => {
-          take(e.target.files);
+          take(e.target.files, "picker");
           e.target.value = "";
         }}
       />
@@ -362,6 +371,7 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
             className="btn"
             onClick={(e) => {
               e.stopPropagation();
+              track("cta_clicked", { cta: "choose_file", location: "upload" });
               input.current?.click();
             }}
           >
@@ -371,6 +381,7 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
             className="btn btn--ghost"
             onClick={(e) => {
               e.stopPropagation();
+              track("cta_clicked", { cta: "try_demo", location: "upload" });
               onDemo();
             }}
           >
@@ -429,7 +440,7 @@ function Guide() {
           Updated {EXPORT_GUIDE_UPDATED}
         </span>
       </div>
-      <a className="guide__visual" href="/export">
+      <a className="guide__visual" href="/export" onClick={() => track("cta_clicked", { cta: "see_screenshots", location: "guide" })}>
         <span className="guide__visual-ic">
           <Phone width={20} height={20} />
         </span>
@@ -443,7 +454,10 @@ function Guide() {
         {(Object.keys(EXPORT_GUIDES) as Platform[]).map((p) => {
           const Icon = PLATFORM_ICON[p];
           return (
-            <button key={p} role="tab" aria-selected={platform === p} className="guide__tab" onClick={() => setPlatform(p)}>
+            <button key={p} role="tab" aria-selected={platform === p} className="guide__tab" onClick={() => {
+              track("export_guide_device_selected", { device: p });
+              setPlatform(p);
+            }}>
               {platform === p && <motion.span layoutId="guide-tab" className="guide__tab-bg" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
               <Icon width={15} height={15} />
               {EXPORT_GUIDES[p].label}
@@ -527,7 +541,7 @@ const CHAPTERS = [
 
 function Chapters() {
   return (
-    <section className="section" id="chapters" style={{ paddingTop: 0 }}>
+    <section className="section" id="chapters" data-track-section="chapters" style={{ paddingTop: 0 }}>
       <div className="section__head">
         <div>
           <h2 className="display section__title">
@@ -590,7 +604,7 @@ function Honesty() {
     },
   ];
   return (
-    <section className="section" id="honest" style={{ paddingTop: 0 }}>
+    <section className="section" id="honest" data-track-section="promise" style={{ paddingTop: 0 }}>
       <div className="section__head">
         <div>
           <h2 className="display section__title">
@@ -632,7 +646,7 @@ function Footer() {
       </div>
       <div className="footer__row">
         <span>Not affiliated with, endorsed by or connected to Instagram or Meta.</span>
-        <span>Runs entirely in your browser · No cookies · Only anonymous visitor counts, never your data</span>
+        <span>Runs entirely in your browser · No cookies · Anonymous usage stats only, never your data</span>
       </div>
     </footer>
   );

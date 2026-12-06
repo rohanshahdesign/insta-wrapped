@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { track } from "@/lib/analytics";
 import type { WrappedData } from "@/lib/analysis/wrapped";
 import type { ParsedExport } from "@/lib/types";
 import type { CardId, CardMeta } from "@/lib/story/cards";
@@ -69,6 +70,7 @@ export function Overview({
   busy: boolean;
 }) {
   const [method, setMethod] = useState(false);
+
   const shareName = (u: string) => (hideNames ? u[0] + "•".repeat(Math.max(3, Math.min(7, u.length - 1))) : u);
   const count = shown.filter((c) => included.has(c.id)).length;
 
@@ -99,20 +101,20 @@ export function Overview({
             <button className="btn btn--sm" onClick={() => onOpen(0)}>
               <Play width={13} height={13} /> Replay story
             </button>
-            <button className="btn btn--sm btn--lime" onClick={onDownloadAll} disabled={busy || count === 0}>
+            <button className="btn btn--sm btn--lime" onClick={() => { track("download_all_clicked", { count }); onDownloadAll(); }} disabled={busy || count === 0}>
               <Download width={15} height={15} /> {busy ? "Rendering…" : `Download ${count} image${count === 1 ? "" : "s"}`}
             </button>
           </div>
         </div>
 
         <motion.div className="toolbar" style={{ marginBottom: 28 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
-          <Switch on={hideNames} onChange={setHideNames}>
+          <Switch on={hideNames} onChange={(v) => { track("usernames_toggled", { hidden: v }); setHideNames(v); }}>
             Hide usernames in exports
           </Switch>
-          <Switch on={reducedMotion} onChange={setReducedMotion}>
+          <Switch on={reducedMotion} onChange={(v) => { track("reduced_motion_toggled", { on: v }); setReducedMotion(v); }}>
             Reduce motion
           </Switch>
-          <button className="btn btn--ghost btn--sm" onClick={() => setMethod(true)}>
+          <button className="btn btn--ghost btn--sm" onClick={() => { track("methodology_opened"); setMethod(true); }}>
             <Info width={15} height={15} /> How we calculated this
           </button>
         </motion.div>
@@ -141,6 +143,7 @@ export function Overview({
                       const s = new Set(included);
                       if (on) s.delete(c.id);
                       else s.add(c.id);
+                      track("pack_card_toggled", { card_id: c.id, included: !on });
                       setIncluded(s);
                     }}
                   >

@@ -37,7 +37,7 @@ export async function zipPngs(files: { name: string; blob: Blob }[]): Promise<Bl
 }
 
 /** Native share sheet with the image when supported (mobile Safari/Chrome). */
-export async function shareOrDownload(blob: Blob, filename: string): Promise<"shared" | "downloaded"> {
+export async function shareOrDownload(blob: Blob, filename: string): Promise<"shared" | "downloaded" | "cancelled"> {
   const file = new File([blob], filename, { type: "image/png" });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.canShare?.({ files: [file] })) {
@@ -45,7 +45,7 @@ export async function shareOrDownload(blob: Blob, filename: string): Promise<"sh
       await nav.share({ files: [file], title: "My Instagram Wrapped", text: `Make yours at ${SITE_URL}` });
       return "shared";
     } catch (e) {
-      if ((e as Error).name === "AbortError") return "shared";
+      if ((e as Error).name === "AbortError") return "cancelled";
     }
   }
   downloadBlob(blob, filename);

@@ -402,7 +402,7 @@ function Year({ w, active, still }: CardProps) {
             type="button"
             className={`months__col ${i === shown ? "is-sel" : ""}`}
             key={x.key}
-            data-tap=""
+            data-tap="month_bar"
             aria-pressed={i === shown}
             aria-label={`${isMonth ? MONTHS_LONG[Number(x.key.slice(5, 7)) - 1] : x.key}: ${fmt(x.count)}`}
             onClick={() => setSel(i)}

@@ -4,6 +4,8 @@ import { Arrow, ArrowLeft, Check, Lock } from "@/components/icons";
 import { Logo } from "@/components/ui";
 import { EXPORT_GUIDE_UPDATED, NOT_NEEDED } from "@/lib/config/exportGuide";
 import "./exportWalkthrough.css";
+import { TrackSeen } from "./analytics/TrackSeen";
+import { TrackClick } from "./analytics/TrackClick";
 
 /** A highlight on a screenshot, in percent of the cropped 1080×2290 image. */
 interface Mark {
@@ -114,14 +116,17 @@ const STEPS: Step[] = [
 export function ExportWalkthrough() {
   return (
     <div className="xw">
+      <TrackSeen selector="[data-track-step]" event="export_step_viewed" />
       <nav className="nav nav--scrolled">
         <Link href="/" style={{ textDecoration: "none" }} aria-label="Insta Wrapped home">
           <Logo />
         </Link>
         <div className="nav__links">
-          <Link className="btn btn--sm" href="/#upload">
-            Get my Wrapped <Arrow width={14} height={14} />
-          </Link>
+          <TrackClick event="cta_clicked" props={{ cta: "get_my_wrapped", location: "export_page_nav" }}>
+            <Link className="btn btn--sm" href="/#upload">
+              Get my Wrapped <Arrow width={14} height={14} />
+            </Link>
+          </TrackClick>
         </div>
       </nav>
 
@@ -152,7 +157,7 @@ export function ExportWalkthrough() {
 
       <ol className="xw__steps">
         {STEPS.map((s, i) => (
-          <li className="xw__step" key={s.title}>
+          <li className="xw__step" key={s.title} data-track-step={i + 1} data-track-of={STEPS.length}>
             <div className="xw__copy">
               <span className="xw__n">{String(i + 1).padStart(2, "0")}</span>
               <h2>{s.title}</h2>
@@ -172,9 +177,11 @@ export function ExportWalkthrough() {
             browser and never upload it. {NOT_NEEDED}
           </p>
         </div>
-        <Link className="btn" href="/#upload">
-          I have my ZIP <Arrow width={16} height={16} />
-        </Link>
+        <TrackClick event="cta_clicked" props={{ cta: "i_have_my_zip", location: "export_page" }}>
+          <Link className="btn" href="/#upload">
+            I have my ZIP <Arrow width={16} height={16} />
+          </Link>
+        </TrackClick>
       </section>
     </div>
   );
