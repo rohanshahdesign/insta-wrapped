@@ -916,8 +916,7 @@ function Doomscroll({ w, active, still }: CardProps) {
 function AppTime({ w, active, still }: CardProps) {
   const t = w.appTime!;
   const mins = Math.round(t.seconds / 60);
-  const useHours = mins >= 120;
-  const big = useHours ? fmt(Math.round(mins / 60)) : fmt(mins);
+  const big = fmt(mins);
   const months = w.timeline.unit === "month" ? w.timeline.buckets.map((b) => ({ key: b.key, count: t.byMonth.find((m) => m.key === b.key)?.count ?? 0 })) : t.byMonth;
   const max = Math.max(1, ...months.map((m) => m.count));
   const peak = months.reduce((best, x, i) => (x.count > months[best].count ? i : best), 0);
@@ -930,7 +929,7 @@ function AppTime({ w, active, still }: CardProps) {
       </motion.div>
       <motion.div className="c-display apptime__num" variants={rise} style={{ fontSize: fitNumber(big, 190, 112) }}>
         {big}
-        <span className="apptime__unit">{useHours ? "hours" : "min"}</span>
+        <span className="apptime__unit">min</span>
       </motion.div>
       <motion.p className="apptime__note" variants={rise}>
         on Instagram, across {fmt(t.sessions)} sessions on {fmt(t.activeDays)} days.
@@ -945,11 +944,11 @@ function AppTime({ w, active, still }: CardProps) {
       </div>
       <motion.div className="stats3" variants={rise}>
         <div className="stat">
-          <div className="stat__v">{perActive < 120 ? `${fmt(perActive)} min` : formatDuration(perActive * 60)}</div>
+          <div className="stat__v">{fmt(perActive)} min</div>
           <div className="stat__l">a day, on days you showed up</div>
         </div>
         <div className="stat">
-          <div className="stat__v">{formatDuration(t.longest.spanSeconds)}</div>
+          <div className="stat__v">{fmt(Math.round(t.longest.spanSeconds / 60))} min</div>
           <div className="stat__l">longest session</div>
         </div>
         <div className="stat">
@@ -1039,7 +1038,7 @@ function Summary({ w, active, still, name }: CardProps) {
   if (w.peaks.month) rows.push(["Loudest month", w.peaks.month.label, Calendar]);
   if (w.peaks.hour !== null) rows.push(["Peak hour", formatHour(w.peaks.hour), ClockIcon]);
   if (w.appTime && w.appTime.sessions >= APP_TIME_RULE.minSessions)
-    rows.push(["Time on Instagram", `${fmt(Math.round(w.appTime.seconds / 3600))}+ hrs`, ClockIcon]);
+    rows.push(["Time on Instagram", `${fmt(Math.round(w.appTime.seconds / 60))}+ min`, ClockIcon]);
   if (w.reels && w.reels.events >= 20) rows.push([w.reels.isRecentOnly ? "Recent Reels" : "Reels records", fmt(w.reels.events), Reel]);
   rows.push(["Personality", w.personality.primary.name.replace(/^The /, ""), Sparkle]);
   return (
