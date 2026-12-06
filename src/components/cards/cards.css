@@ -720,8 +720,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1px;
-  margin-top: auto;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
   background: var(--c-faint);
   border-radius: 14px;
   overflow: hidden;
@@ -1052,4 +1051,108 @@
 .wk__head span:first-child {
   color: var(--c-fg);
   font-weight: 600;
+}
+
+.doom__year {
+  margin-top: 12px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: #1c1709;
+  box-shadow: inset 0 0 0 1px rgba(255, 207, 107, 0.4);
+  position: relative;
+  z-index: 2;
+}
+
+.doom__year-v {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--lime);
+  font-variant-numeric: tabular-nums;
+}
+
+.doom__year-v small {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.doom__year-l {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--c-dim);
+}
+
+.doom__why {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 207, 107, 0.25);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--c-fg);
+}
+
+.doom__why svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--lime);
+}
+
+.doom__why b {
+  font-weight: 600;
+  color: var(--lime);
+}
+
+.doom__grid-head {
+  margin-top: auto;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--c-dim);
+}
+
+/* Recent-only Reels card: four compact stats in one row. */
+.doom__grid {
+  grid-template-columns: repeat(4, 1fr);
+  flex-shrink: 0;
+}
+
+.doom__grid .doom__cell {
+  padding: 9px 8px;
+}
+
+.doom__grid .doom__cell .stat__v {
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+.doom__grid .doom__cell .stat__v small {
+  font-size: 11px;
+}
+
+.doom__grid .stat__l {
+  font-size: 10.5px;
+}
+
+.doom__title {
+  font-size: 44px;
+}
+
+.doom__title .c-serif {
+  font-size: 46px;
+}
+
+.doom__span {
+  margin-top: 10px;
+}
+
+.doom__year,
+.doom__grid-head,
+.doom__span-note {
+  flex-shrink: 0;
 }

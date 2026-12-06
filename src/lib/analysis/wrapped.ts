@@ -100,6 +100,8 @@ export interface ReelsReport {
   byDay: Bucket[] | null;
   /** Sum of session spans plus a short tail per session, an estimate, not screen time. */
   estimatedSeconds: number;
+  /** Minutes a year at the watch window's daily pace. Only when the window is recent-only. */
+  projectedYearMinutes: number | null;
   peakDay: Bucket;
   peakHour: number;
   peakMonth: Bucket | null;
@@ -568,6 +570,10 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
       byMonth: byMonthW,
       byDay: byDayW,
       estimatedSeconds,
+      projectedYearMinutes:
+        coverageDays < CARD_THRESHOLDS.fullYearWatchCoverageDays
+          ? Math.round((estimatedSeconds / 60 / Math.max(1, coverageDays)) * 365)
+          : null,
       coverageStart: covStart,
       coverageEnd: covEnd,
       coverageDays,
@@ -783,6 +789,18 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
         kind: "derived",
         confidence: "low",
       });
+      if (reels.projectedYearMinutes !== null)
+        add({
+          key: "projected_year_minutes",
+          label: "Yearly Reels time, if every day matched",
+          value: reels.projectedYearMinutes,
+          display: `${reels.projectedYearMinutes.toLocaleString()} min`,
+          sourceCategories: ["watch_videos"],
+          calculation: `Estimated Reels time ÷ ${reels.coverageDays} days of watch history × 365.`,
+          coverageNote: "Instagram’s export only included a recent window of watch history, so this is a projection from that window, not a measurement of the year.",
+          kind: "playful",
+          confidence: "low",
+        });
       add({
         key: "doomscroll_sessions",
         label: "Doomscroll sessions",

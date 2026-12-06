@@ -6,7 +6,7 @@ import type { WrappedData } from "@/lib/analysis/wrapped";
 import type { CardId } from "@/lib/story/cards";
 import { INTERACTION_WEIGHTS, DOOMSCROLL_RULE } from "@/lib/config/rules";
 import { MONTHS_LONG, MONTHS_SHORT, formatDayKey, formatDuration, formatHour } from "@/lib/analysis/time";
-import { Bookmark, Calendar, Clock as ClockIcon, Comment, Flame, Heart, Moon, Reel, StoryRing, Send, Sparkle, Users } from "../icons";
+import { Bookmark, Calendar, Clock as ClockIcon, Comment, Flame, Heart, Moon, Reel, StoryRing, Info, Send, Sparkle, Users } from "../icons";
 import { SITE_HOST } from "@/lib/config/site";
 import "./cards.css";
 
@@ -843,7 +843,7 @@ function Doomscroll({ w, active, still }: CardProps) {
       <motion.h2 className="c-display doom__title" variants={rise}>
         {r.isRecentOnly ? (
           <>
-            Your last {days} {days === 1 ? "day" : "days"}
+            Last {days} {days === 1 ? "day" : "days"}
             <br />
             <span className="c-serif">on Reels.</span>
           </>
@@ -855,26 +855,42 @@ function Doomscroll({ w, active, still }: CardProps) {
           </>
         )}
       </motion.h2>
-      <motion.div className="c-display doom__span" variants={rise} style={{ fontSize: fitNumber(`${fmt(mins)}`, 200, 84) }}>
+      <motion.div className="c-display doom__span" variants={rise} style={{ fontSize: fitNumber(`${fmt(mins)}`, 200, r.isRecentOnly ? 56 : 84) }}>
         {fmt(mins)}
         <span className="doom__unit">min</span>
       </motion.div>
       <motion.p className="doom__span-note" variants={rise}>
-        ≈ {formatDuration(r.estimatedSeconds)}, about {fmt(perDay)} min a day ({formatDayKey(r.coverageStart)} to {formatDayKey(r.coverageEnd)}).
-        {r.isRecentOnly
-          ? " Instagram only exports your most recent watch history, so this isn’t your whole year."
-          : " Estimated from gaps between Reels."}
+        ≈ {formatDuration(r.estimatedSeconds)} · about {fmt(perDay)} min a day
+        {r.isRecentOnly ? "" : ` (${formatDayKey(r.coverageStart)} to ${formatDayKey(r.coverageEnd)})`}
       </motion.p>
+      {r.projectedYearMinutes !== null && (
+        <motion.div className="doom__year" variants={rise}>
+          <div className="doom__year-v">
+            ≈ {fmt(r.projectedYearMinutes)} <small>min a year</small>
+          </div>
+          <div className="doom__year-l">if every day looked like your last {days}. A projection, not a measurement.</div>
+          <div className="doom__why">
+            <Info width={13} height={13} />
+            <span>
+              <b>Why only {days} {days === 1 ? "day" : "days"}?</b> Instagram’s data export only included watch history from{" "}
+              {formatDayKey(r.coverageStart)} to {formatDayKey(r.coverageEnd)}. That’s Instagram’s limit, not ours.
+            </span>
+          </div>
+        </motion.div>
+      )}
+      <motion.div className="doom__grid-head" variants={rise}>
+        {r.isRecentOnly ? `From the same ${days} ${days === 1 ? "day" : "days"}` : "Your sessions"}
+      </motion.div>
       <motion.div className="doom__grid" variants={rise}>
         <div className="doom__cell">
           <Flame className="stat__i" width={16} height={16} />
           <div className="stat__v">{formatDuration(s.longestBySpan.spanSeconds)}</div>
-          <div className="stat__l">longest non-stop scroll</div>
+          <div className="stat__l">longest non-stop</div>
         </div>
         <div className="doom__cell">
           <Reel className="stat__i" width={16} height={16} />
           <div className="stat__v">{fmt(s.longestByEvents.eventCount)}</div>
-          <div className="stat__l">Reels in one sitting</div>
+          <div className="stat__l">Reels in one go</div>
         </div>
         <div className="doom__cell">
           <Moon className="stat__i" width={16} height={16} />
@@ -887,11 +903,11 @@ function Doomscroll({ w, active, still }: CardProps) {
             {fmt(s.doomscrolls)}
             <small> / {fmt(s.count)}</small>
           </div>
-          <div className="stat__l">sessions were doomscrolls</div>
+          <div className="stat__l">doomscrolls</div>
         </div>
       </motion.div>
       <Foot>
-        Instagram doesn’t export screen time. Session = Reels under {s.gapMinutes} min apart; doomscroll = ≥{DOOMSCROLL_RULE.minEvents} Reels or ≥{DOOMSCROLL_RULE.minSpanMinutes} min.
+        Estimated from gaps between Reels. Doomscroll = ≥{DOOMSCROLL_RULE.minEvents} Reels or ≥{DOOMSCROLL_RULE.minSpanMinutes} min in one go.
       </Foot>
     </Shell>
   );
