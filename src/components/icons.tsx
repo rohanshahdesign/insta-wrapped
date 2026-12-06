@@ -67,3 +67,79 @@ export const Globe = (p: SVGProps<SVGSVGElement>) => (
 export const Sparkle = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)} fill="currentColor" stroke="none"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z" /></svg>
 );
+
+/* ── Activity icons: one 1.8 stroke, rounded joins, 24 grid ── */
+export const Heart = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z" /></svg>
+);
+export const Comment = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.5L3.5 20.5l1.4-4.6A8.4 8.4 0 1 1 20.5 11.6z" /></svg>
+);
+export const Bookmark = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><path d="M6.5 3.8h11v16.4L12 15.6l-5.5 4.6z" /></svg>
+);
+export const StoryRing = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><path d="M12 3.2a8.8 8.8 0 1 1-6.2 2.6" strokeDasharray="2.4 2.6" /><circle cx="12" cy="12" r="5" /></svg>
+);
+export const UserPlus = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><circle cx="10" cy="8" r="3.6" /><path d="M3.5 19.5c.8-3.4 3.4-5.2 6.5-5.2s5.7 1.8 6.5 5.2M18.5 7.5v6M15.5 10.5h6" /></svg>
+);
+export const Reel = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" /><path d="M3.8 8.5h16.4M8.5 3.8l2.6 4.7M14 3.8l2.6 4.7M10.5 11.6v5l4.2-2.5z" /></svg>
+);
+export const Search = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.4-4.4" /></svg>
+);
+export const Image = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><circle cx="9" cy="10" r="1.6" /><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4" /></svg>
+);
+export const Clock = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+);
+export const Calendar = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.8 10h16.4M8 3.2v3.6M16 3.2v3.6" /></svg>
+);
+export const Moon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><path d="M19.5 14.2A7.8 7.8 0 1 1 9.8 4.5a6.2 6.2 0 0 0 9.7 9.7z" /></svg>
+);
+export const Users = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><circle cx="9" cy="8.5" r="3.4" /><path d="M2.8 19.5c.7-3.2 3.1-5 6.2-5s5.5 1.8 6.2 5M15.5 5.3a3.4 3.4 0 0 1 0 6.4M17.5 14.7c2 .6 3.3 2.2 3.7 4.8" /></svg>
+);
+export const Flame = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-4.2 4-6.4 4.5-11 3 1.9 5 4.5 5.4 7.3.8-.6 1.3-1.6 1.4-2.8 1.3 1.4 1.7 3.4 1.7 5 0 4.4-2.6 7.7-6.5 7.7z" /></svg>
+);
+
+/** Activity-kind → icon, shared by cards, coverage and overview. */
+export const ACTIVITY_ICON = {
+  likes: Heart,
+  like: Heart,
+  comments: Comment,
+  comment: Comment,
+  saved: Bookmark,
+  saves: Bookmark,
+  save: Bookmark,
+  stories: StoryRing,
+  story: StoryRing,
+  follows: UserPlus,
+  following: UserPlus,
+  reels: Reel,
+  watch: Reel,
+  searches: Search,
+  posts: Image,
+} as const;
+
+export const CATEGORY_ICON: Record<string, (p: SVGProps<SVGSVGElement>) => React.JSX.Element> = {
+  likes_posts: Heart,
+  likes_comments: Heart,
+  comments: Comment,
+  saved: Bookmark,
+  following: UserPlus,
+  followers: Users,
+  story_interactions: StoryRing,
+  searches: Search,
+  watch_videos: Reel,
+  posts_viewed: Eye,
+  own_posts: Image,
+  own_reels: Reel,
+  own_stories: StoryRing,
+};

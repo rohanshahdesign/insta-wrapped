@@ -20,7 +20,7 @@ import { Grain, Toast } from "./ui";
 
 type Stage = "landing" | "processing" | "coverage" | "story" | "overview";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
+const EASE = [0.23, 1, 0.32, 1] as const;
 
 export function App() {
   const [stage, setStage] = useState<Stage>("landing");

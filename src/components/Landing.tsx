@@ -7,7 +7,7 @@ import { Android, Apple, Arrow, Globe, Lock, Sparkle } from "./icons";
 import { KindBadge, Logo } from "./ui";
 import { ShaderField } from "./ShaderField";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
+const EASE = [0.23, 1, 0.32, 1] as const;
 
 export interface LandingProps {
   onFiles: (files: File[]) => void;
@@ -79,7 +79,7 @@ function Hero({ onDemo }: { onDemo: () => void }) {
       }}
     >
       <div className="hero__glow" aria-hidden>
-        <ShaderField palette={{ a: "#6c4dff", b: "#ff4d2e", c: "#ff8bd1", base: "#0c0b10" }} intensity={0.95} />
+        <ShaderField palette={{ a: "#7a2412", b: "#ff5a2e", c: "#ffb547", base: "#15110e" }} intensity={0.95} />
         <div className="hero__fade" />
       </div>
       <motion.div className="hero__copy" style={{ y: titleY }}>
@@ -89,14 +89,23 @@ function Hero({ onDemo }: { onDemo: () => void }) {
         <h1 className="display hero__title">
           {["Your", "Instagram", "year,"].map((word, i) => (
             <span className="line" key={word}>
-              <motion.span initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: 1.1, ease: EASE, delay: 0.1 + i * 0.08 }}>
+              <motion.span
+                initial={{ opacity: 0, filter: "blur(14px)", y: 12 }}
+                animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
+                transition={{ duration: 0.9, ease: EASE, delay: 0.1 + i * 0.09 }}
+              >
                 {word}
               </motion.span>
             </span>
           ))}
           <span className="line">
-            <motion.span className="serif" initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: 1.1, ease: EASE, delay: 0.38 }}>
-              decoded.
+            <motion.span
+              className="serif"
+              initial={{ opacity: 0, filter: "blur(18px)" }}
+              animate={{ opacity: 1, filter: "blur(0px)" }}
+              transition={{ duration: 1.6, ease: [0.4, 0, 0.2, 1], delay: 0.55 }}
+            >
+              developed.
             </motion.span>
           </span>
         </h1>
@@ -262,7 +271,6 @@ function UploadSection({ onFiles, onDemo, error, notice }: LandingProps) {
     <section className="section" id="upload">
       <div className="section__head" id="how">
         <div>
-          <span className="eyebrow">Step 1 — 2</span>
           <h2 className="display section__title">
             Export it. <span className="serif">Drop it.</span>
           </h2>
@@ -331,7 +339,7 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
         }}
       />
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <span className="eyebrow">Your export</span>
+        <h3 className="panel__title">Your export</h3>
         <span className="pill" style={{ height: 28, fontSize: 12 }}>
           <Lock width={12} height={12} /> Stays on this device
         </span>
@@ -416,8 +424,8 @@ function Guide() {
   return (
     <div className="panel guide">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-        <span className="eyebrow">How to get your export</span>
-        <span className="mono" style={{ color: "var(--cream-3)", fontSize: 10 }}>
+        <h3 className="panel__title">How to get your export</h3>
+        <span className="mono" style={{ color: "var(--cream-3)", fontSize: 12 }}>
           Updated {EXPORT_GUIDE_UPDATED}
         </span>
       </div>
@@ -510,7 +518,6 @@ function Chapters() {
     <section className="section" id="chapters" style={{ paddingTop: 0 }}>
       <div className="section__head">
         <div>
-          <span className="eyebrow">What you get</span>
           <h2 className="display section__title">
             Eleven chapters. <span className="serif">One you.</span>
           </h2>
@@ -574,7 +581,6 @@ function Honesty() {
     <section className="section" id="honest" style={{ paddingTop: 0 }}>
       <div className="section__head">
         <div>
-          <span className="eyebrow">Our promise</span>
           <h2 className="display section__title">
             No made-up <span className="serif">screen time.</span>
           </h2>
@@ -610,7 +616,7 @@ function Footer() {
   return (
     <footer className="footer">
       <div className="display footer__big">
-        decoded<span className="serif">.</span>
+        developed<span className="serif">.</span>
       </div>
       <div className="footer__row">
         <span>Not affiliated with, endorsed by or connected to Instagram or Meta.</span>

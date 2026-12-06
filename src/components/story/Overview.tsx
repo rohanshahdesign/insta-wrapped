@@ -11,7 +11,7 @@ import { StoryCard } from "../cards/Cards";
 import { Check, Close, Download, Info, Play, Trash } from "../icons";
 import { KindBadge, Logo, Switch } from "../ui";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
+const EASE = [0.23, 1, 0.32, 1] as const;
 
 function ScaledCard({ id, w, name }: { id: CardId; w: WrappedData; name: (u: string) => string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -87,12 +87,12 @@ export function Overview({
       <div className="overview">
         <div className="overview__head">
           <div>
-            <motion.span className="eyebrow" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-              Your share pack · {w.periodLabel}
-            </motion.span>
             <motion.h1 className="display overview__title" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE }}>
               That’s a <span className="serif">wrap.</span>
             </motion.h1>
+            <motion.p className="overview__sub" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }}>
+              Your share pack for {w.periodLabel}
+            </motion.p>
           </div>
           <div className="toolbar">
             <button className="btn btn--sm" onClick={() => onOpen(0)}>
@@ -190,7 +190,7 @@ export function Overview({
               transition={{ duration: 0.6, ease: EASE }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span className="eyebrow">Methodology</span>
+                <h3 className="panel__title">Methodology</h3>
                 <button className="icon-btn" onClick={() => setMethod(false)} aria-label="Close">
                   <Close width={17} height={17} />
                 </button>
@@ -225,7 +225,7 @@ export function Overview({
                   {parsed.sources.map((s) => s.name).join(", ")} · {parsed.stats.recognizedFiles} data files read ·{" "}
                   {parsed.stats.skippedSensitiveFiles} sensitive files left unopened.
                 </p>
-                <p style={{ fontFamily: "var(--f-mono)", fontSize: 11.5 }}>
+                <p style={{ fontFamily: "var(--f-code)", fontSize: 11.5 }}>
                   {PARSER_VERSION} · {SESSION_RULE_VERSION} · {PERSONALITY_RULE_VERSION}
                 </p>
               </div>

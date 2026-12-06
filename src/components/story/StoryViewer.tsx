@@ -10,7 +10,7 @@ import { ArrowLeft, Arrow, Close, Pause, Play, Share } from "../icons";
 
 const DURATION: Partial<Record<string, number>> = { cover: 5200, summary: 11000, "big-number": 8000, doomscroll: 9500, reels: 9500 };
 const DEFAULT_DURATION = 8000;
-const EASE = [0.16, 1, 0.3, 1] as const;
+const EASE = [0.23, 1, 0.32, 1] as const;
 
 function useFrameSize() {
   const [size, setSize] = useState({ scale: 1, mobile: false });

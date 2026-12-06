@@ -31,9 +31,10 @@
   justify-content: space-between;
   align-items: center;
   font-family: var(--f-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  letter-spacing: 0.04em;
   color: var(--c-dim);
 }
 
@@ -43,7 +44,7 @@
   justify-content: space-between;
   align-items: flex-end;
   gap: 16px;
-  font-size: 9.5px;
+  font-size: 11px;
   line-height: 1.35;
   color: var(--c-dim);
 }
@@ -55,8 +56,7 @@
 
 .card__mark {
   font-family: var(--f-display);
-  font-weight: 800;
-  font-stretch: 85%;
+  font-weight: 700;
   font-size: 11px;
   letter-spacing: -0.01em;
   color: var(--c-fg);
@@ -70,7 +70,7 @@
   width: 12px;
   height: 12px;
   border-radius: 4px;
-  background: conic-gradient(from 210deg, var(--vermilion), var(--pink), var(--violet), var(--amber), var(--vermilion));
+  background: var(--c-fg);
   display: inline-block;
   position: relative;
 }
@@ -85,26 +85,25 @@
 
 .c-display {
   font-family: var(--f-display);
-  font-weight: 800;
-  font-stretch: 76%;
-  font-variation-settings: "opsz" 96;
-  letter-spacing: -0.04em;
-  line-height: 0.86;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
   margin: 0;
 }
 
 .c-serif {
   font-family: var(--f-serif);
-  font-style: italic;
-  font-weight: 400;
+  font-style: normal;
+  font-weight: 300;
   letter-spacing: -0.01em;
 }
 
 .c-label {
   font-family: var(--f-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  letter-spacing: 0.04em;
   color: var(--c-dim);
 }
 
@@ -140,10 +139,7 @@
   font-size: 96px;
   line-height: 0.95;
   letter-spacing: -0.02em;
-  background: linear-gradient(100deg, var(--peach), var(--vermilion) 40%, var(--pink) 70%, #b9a6ff);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--lime);
   padding-right: 6px;
 }
 
@@ -188,7 +184,7 @@
 .big__num {
   font-size: var(--size, 128px);
   margin-top: 26px;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.02em;
 }
 
 .big__caption {
@@ -217,6 +213,8 @@
 
 .breakdown__row .v {
   font-family: var(--f-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -293,14 +291,18 @@
 
 .months__lbl {
   font-family: var(--f-mono);
-  font-size: 8.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
   color: var(--c-dim);
   height: 10px;
 }
 
 .months__peak-val {
   font-family: var(--f-mono);
-  font-size: 9px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
   color: var(--cobalt);
   font-weight: 600;
 }
@@ -323,15 +325,14 @@
 
 .stat__v {
   font-family: var(--f-display);
-  font-weight: 800;
-  font-stretch: 80%;
+  font-weight: 700;
   font-size: 26px;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   line-height: 1;
 }
 
 .stat__l {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--c-dim);
   margin-top: 4px;
   line-height: 1.25;
@@ -370,7 +371,7 @@
 
 .rank__n {
   font-family: var(--f-serif);
-  font-style: italic;
+  font-style: normal;
   font-size: 28px;
   line-height: 1;
   color: var(--c-dim);
@@ -379,9 +380,8 @@
 .rank__name {
   font-family: var(--f-display);
   font-weight: 700;
-  font-stretch: 82%;
   font-size: 22px;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   line-height: 1.05;
   white-space: nowrap;
   overflow: hidden;
@@ -390,7 +390,9 @@
 
 .rank__meta {
   font-family: var(--f-mono);
-  font-size: 9.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
   color: var(--c-dim);
   margin-top: 3px;
   letter-spacing: 0.02em;
@@ -401,7 +403,7 @@
 }
 
 .rank--first .rank__name {
-  font-size: 32px;
+  font-size: 27px;
   color: var(--lime);
 }
 
@@ -414,7 +416,7 @@
 .saved__num {
   font-size: 150px;
   margin-top: 18px;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.02em;
 }
 
 .saved__lead {
@@ -448,6 +450,8 @@
 
 .mini-row span:last-child {
   font-family: var(--f-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   font-weight: 400;
   font-size: 11px;
   color: var(--c-dim);
@@ -468,13 +472,12 @@
 .persona__name {
   font-size: 84px;
   margin-top: 4px;
-  text-transform: uppercase;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.02em;
 }
 
 .persona__tag {
   font-family: var(--f-serif);
-  font-style: italic;
+  font-style: normal;
   font-size: 24px;
   line-height: 1.08;
   margin-top: 14px;
@@ -494,10 +497,11 @@
 .evidence b {
   display: block;
   font-family: var(--f-mono);
-  font-size: 9px;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
   color: var(--c-dim);
   margin-bottom: 3px;
 }
@@ -547,7 +551,9 @@
   padding: 6px 10px;
   border-radius: 999px;
   font-family: var(--f-mono);
-  font-size: 9.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
   letter-spacing: 0.04em;
   background: color-mix(in srgb, var(--c-fg) 14%, transparent);
 }
@@ -555,7 +561,7 @@
 .reels__num {
   font-size: 104px;
   margin-top: 20px;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.02em;
 }
 
 .wk {
@@ -590,7 +596,9 @@
 
 .wk__lbl {
   font-family: var(--f-mono);
-  font-size: 8px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
   color: var(--c-dim);
 }
 
@@ -614,7 +622,7 @@
   font-size: 84px;
   margin-top: 22px;
   color: var(--lime);
-  letter-spacing: -0.05em;
+  letter-spacing: -0.02em;
 }
 
 .doom__span-note {
@@ -726,9 +734,10 @@
 
 .tl__when {
   font-family: var(--f-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  letter-spacing: 0.04em;
   color: var(--c-dim);
 }
 
@@ -754,7 +763,9 @@
   border-radius: 6px 6px 0 0;
   padding: 20px 18px 16px;
   font-family: var(--f-mono);
-  font-size: 10.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
   letter-spacing: 0.02em;
   box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6);
   --c-dim: rgba(22, 19, 15, 0.55);
@@ -774,12 +785,10 @@
 
 .receipt__brand {
   font-family: var(--f-display);
-  font-weight: 800;
-  font-stretch: 76%;
+  font-weight: 700;
   font-size: 30px;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   line-height: 0.9;
-  text-transform: uppercase;
 }
 
 .receipt__brand .c-serif {
@@ -792,7 +801,7 @@
   justify-content: space-between;
   margin: 10px 0 8px;
   color: var(--c-dim);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .receipt__rule {
@@ -809,7 +818,6 @@
 
 .receipt__row .k {
   white-space: nowrap;
-  text-transform: uppercase;
 }
 
 .receipt__row .dots {
@@ -837,10 +845,9 @@
 
 .receipt__total .v {
   font-family: var(--f-display);
-  font-weight: 800;
-  font-stretch: 80%;
+  font-weight: 700;
   font-size: 28px;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
 .barcode {
@@ -858,6 +865,51 @@
 .receipt__thanks {
   text-align: center;
   margin-top: 8px;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--c-dim);
+}
+
+/* ─── Activity icons ─────────────────────────────────── */
+.breakdown__l {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.breakdown__i {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.stat__i {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--c-dim);
+}
+
+.rank__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.rank__meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rank__meta svg {
+  flex-shrink: 0;
+}
+
+.receipt__row .k {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.receipt__i {
+  flex-shrink: 0;
+  opacity: 0.7;
 }

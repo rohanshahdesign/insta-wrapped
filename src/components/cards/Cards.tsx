@@ -6,6 +6,7 @@ import type { WrappedData } from "@/lib/analysis/wrapped";
 import type { CardId } from "@/lib/story/cards";
 import { INTERACTION_WEIGHTS, DOOMSCROLL_RULE } from "@/lib/config/rules";
 import { MONTHS_SHORT, formatDayKey, formatDuration, formatHour } from "@/lib/analysis/time";
+import { Bookmark, Calendar, Clock as ClockIcon, Comment, Flame, Heart, Moon, Reel, StoryRing, Sparkle, Users } from "../icons";
 import "./cards.css";
 
 export interface CardProps {
@@ -18,7 +19,7 @@ export interface CardProps {
   name: (u: string) => string;
 }
 
-const EASE = [0.16, 1, 0.3, 1] as const;
+const EASE = [0.23, 1, 0.32, 1] as const;
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 // ───────────────────────── motion primitives ─────────────────────────
@@ -29,8 +30,8 @@ const stagger: Variants = {
 };
 
 const rise: Variants = {
-  hidden: { opacity: 0, y: 34, filter: "blur(6px)" },
-  show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.95, ease: EASE } },
+  hidden: { opacity: 0, y: 14, filter: "blur(8px)" },
+  show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.7, ease: EASE } },
 };
 
 const fade: Variants = {
@@ -208,7 +209,7 @@ function Cover({ w, active, still }: CardProps) {
             Insta&shy;gram,
           </>
         )}
-        <span className="c-serif">decoded.</span>
+        <span className="c-serif">developed.</span>
       </motion.h1>
       <motion.p className="cover__sub" variants={rise}>
         The likes, saves, creators and late-night rabbit holes — told through your own data.
@@ -220,12 +221,12 @@ function Cover({ w, active, still }: CardProps) {
 }
 
 function BigNumber({ w, active, still }: CardProps) {
-  const rows: { label: string; v: number | null }[] = [
-    { label: "Likes", v: w.counts.likes },
-    { label: "Story reactions & replies", v: w.counts.storyInteractions },
-    { label: "Saves", v: w.counts.saves },
-    { label: "Comment likes", v: w.counts.commentLikes },
-    { label: "Comments", v: w.counts.comments },
+  const rows: { label: string; v: number | null; Icon: typeof Heart }[] = [
+    { label: "Likes", v: w.counts.likes, Icon: Heart },
+    { label: "Story reactions & replies", v: w.counts.storyInteractions, Icon: StoryRing },
+    { label: "Saves", v: w.counts.saves, Icon: Bookmark },
+    { label: "Comment likes", v: w.counts.commentLikes, Icon: Heart },
+    { label: "Comments", v: w.counts.comments, Icon: Comment },
   ];
   const max = Math.max(1, ...rows.map((r) => r.v ?? 0));
   const digits = fmt(w.totalInteractions).length;
@@ -250,7 +251,10 @@ function BigNumber({ w, active, still }: CardProps) {
       <div className="breakdown">
         {rows.map((r, i) => (
           <motion.div className="breakdown__row" key={r.label} variants={rise}>
-            <span>{r.label}</span>
+            <span className="breakdown__l">
+              <r.Icon width={17} height={17} className="breakdown__i" />
+              {r.label}
+            </span>
             {r.v === null ? <span className="na">Not in this export</span> : <span className="v">{fmt(r.v)}</span>}
             {r.v !== null && (
               <div className="breakdown__bar">
@@ -340,14 +344,17 @@ function Year({ w, active, still }: CardProps) {
       <Heatmap w={w} active={active} still={still} />
       <div className="stats3">
         <motion.div className="stat" variants={rise}>
+          <Calendar className="stat__i" width={18} height={18} />
           <div className="stat__v">{fmt(w.activeDays)}</div>
           <div className="stat__l">active days</div>
         </motion.div>
         <motion.div className="stat" variants={rise}>
+          <Flame className="stat__i" width={18} height={18} />
           <div className="stat__v">{w.longestStreak}</div>
           <div className="stat__l">day longest streak</div>
         </motion.div>
         <motion.div className="stat" variants={rise}>
+          <Users className="stat__i" width={18} height={18} />
           <div className="stat__v">{fmt(w.distinctAccounts)}</div>
           <div className="stat__l">different accounts</div>
         </motion.div>
@@ -363,7 +370,7 @@ function Creators({ w, active, still, name }: CardProps) {
       className="card--creators"
       active={active}
       still={still}
-      art={<Rings color="#d7ff3a" style={{ width: 420, height: 420, right: -210, top: -150 }} />}
+      art={<Rings color="#ffcf6b" style={{ width: 420, height: 420, right: -210, top: -150 }} />}
     >
       <Head left="03 · Top creators" right={w.periodLabel} />
       <motion.h2 className="c-display creators__title" variants={rise}>
@@ -378,9 +385,26 @@ function Creators({ w, active, still, name }: CardProps) {
             <div style={{ minWidth: 0 }}>
               <div className="rank__name">@{name(c.username)}</div>
               <div className="rank__meta">
-                {[c.likes && `${fmt(c.likes)} likes`, c.comments && `${fmt(c.comments)} comments`, c.saves && `${fmt(c.saves)} saves`, c.story && `${fmt(c.story)} story`]
-                  .filter(Boolean)
-                  .join(" · ")}
+                {c.likes > 0 && (
+                  <span title="Likes">
+                    <Heart width={13} height={13} /> {fmt(c.likes)}
+                  </span>
+                )}
+                {c.comments > 0 && (
+                  <span title="Comments">
+                    <Comment width={13} height={13} /> {fmt(c.comments)}
+                  </span>
+                )}
+                {c.saves > 0 && (
+                  <span title="Saves">
+                    <Bookmark width={13} height={13} /> {fmt(c.saves)}
+                  </span>
+                )}
+                {c.story > 0 && (
+                  <span title="Story reactions">
+                    <StoryRing width={13} height={13} /> {fmt(c.story)}
+                  </span>
+                )}
               </div>
             </div>
           </motion.div>
@@ -571,14 +595,17 @@ function Rhythm({ w, active, still }: CardProps) {
       </motion.div>
       <div className="stats3" style={{ marginTop: 8 }}>
         <motion.div className="stat" variants={rise}>
+          <Calendar className="stat__i" width={18} height={18} />
           <div className="stat__v">{w.peaks.weekday?.label.slice(0, 3) ?? "—"}</div>
           <div className="stat__l">busiest weekday</div>
         </motion.div>
         <motion.div className="stat" variants={rise}>
+          <Moon className="stat__i" width={18} height={18} />
           <div className="stat__v">{Math.round(late * 100)}%</div>
           <div className="stat__l">between {formatHour(w.settings.lateNightStartHour)}–{formatHour(w.settings.lateNightEndHour)}</div>
         </motion.div>
         <motion.div className="stat" variants={rise}>
+          <ClockIcon className="stat__i" width={18} height={18} />
           <div className="stat__v">{w.weekendAvg ? (w.weekendAvg / Math.max(w.weekdayAvg, 0.01)).toFixed(1) : "0"}×</div>
           <div className="stat__l">weekend vs weekday pace</div>
         </motion.div>
@@ -690,18 +717,22 @@ function Doomscroll({ w, active, still }: CardProps) {
       </motion.p>
       <motion.div className="doom__grid" variants={rise}>
         <div className="doom__cell">
+          <Reel className="stat__i" width={18} height={18} />
           <div className="stat__v">{fmt(s.longestByEvents.eventCount)}</div>
           <div className="stat__l">records in one sitting — your one-more-Reel streak</div>
         </div>
         <div className="doom__cell">
+          <Moon className="stat__i" width={18} height={18} />
           <div className="stat__v">{fmt(s.afterMidnight)}</div>
           <div className="stat__l">sessions that started after midnight</div>
         </div>
         <div className="doom__cell">
+          <Flame className="stat__i" width={18} height={18} />
           <div className="stat__v">{fmt(s.doomscrolls)}</div>
           <div className="stat__l">doomscroll sessions (of {fmt(s.count)})</div>
         </div>
         <div className="doom__cell">
+          <ClockIcon className="stat__i" width={18} height={18} />
           <div className="stat__v">{s.medianEvents % 1 ? s.medianEvents.toFixed(1) : s.medianEvents}</div>
           <div className="stat__l">records in a typical session</div>
         </div>
@@ -772,22 +803,22 @@ function Barcode({ seed }: { seed: string }) {
 }
 
 function Summary({ w, active, still, name }: CardProps) {
-  const rows: [string, string][] = [];
-  if (w.counts.likes !== null) rows.push(["Likes", fmt(w.counts.likes)]);
-  if (w.counts.comments !== null) rows.push(["Comments", fmt(w.counts.comments)]);
-  if (w.counts.saves !== null) rows.push(["Saves", fmt(w.counts.saves)]);
-  if (w.counts.storyInteractions !== null) rows.push(["Story reactions", fmt(w.counts.storyInteractions)]);
-  if (w.topCreators[0]) rows.push(["Top creator", `@${name(w.topCreators[0].username)}`]);
-  if (w.peaks.month) rows.push(["Loudest month", w.peaks.month.label]);
-  if (w.peaks.hour !== null) rows.push(["Peak hour", formatHour(w.peaks.hour)]);
-  if (w.reels && w.reels.events >= 20) rows.push([w.reels.isRecentOnly ? "Recent Reels" : "Reels records", fmt(w.reels.events)]);
-  rows.push(["Personality", w.personality.primary.name.replace(/^The /, "")]);
+  const rows: [string, string, typeof Heart?][] = [];
+  if (w.counts.likes !== null) rows.push(["Likes", fmt(w.counts.likes), Heart]);
+  if (w.counts.comments !== null) rows.push(["Comments", fmt(w.counts.comments), Comment]);
+  if (w.counts.saves !== null) rows.push(["Saves", fmt(w.counts.saves), Bookmark]);
+  if (w.counts.storyInteractions !== null) rows.push(["Story reactions", fmt(w.counts.storyInteractions), StoryRing]);
+  if (w.topCreators[0]) rows.push(["Top creator", `@${name(w.topCreators[0].username)}`, Users]);
+  if (w.peaks.month) rows.push(["Loudest month", w.peaks.month.label, Calendar]);
+  if (w.peaks.hour !== null) rows.push(["Peak hour", formatHour(w.peaks.hour), ClockIcon]);
+  if (w.reels && w.reels.events >= 20) rows.push([w.reels.isRecentOnly ? "Recent Reels" : "Reels records", fmt(w.reels.events), Reel]);
+  rows.push(["Personality", w.personality.primary.name.replace(/^The /, ""), Sparkle]);
   return (
     <Shell
       className="card--summary"
       active={active}
       still={still}
-      art={<Blobs colors={["#6c4dff", "#ff2e7e", "#d7ff3a"]} />}
+      art={<Blobs colors={["#6c4dff", "#ff2e7e", "#ffcf6b"]} />}
     >
       <Head left="That’s a wrap" right={w.periodLabel} />
       <motion.div
@@ -804,9 +835,12 @@ function Summary({ w, active, still, name }: CardProps) {
           <span>{fmt(w.activeDays)} active days</span>
         </div>
         <div className="receipt__rule" />
-        {rows.map(([k, v]) => (
+        {rows.map(([k, v, Icon]) => (
           <div className="receipt__row" key={k}>
-            <span className="k">{k}</span>
+            <span className="k">
+              {Icon && <Icon width={13} height={13} className="receipt__i" />}
+              {k}
+            </span>
             <span className="dots" />
             <span className="v">{v}</span>
           </div>

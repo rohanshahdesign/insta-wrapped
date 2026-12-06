@@ -6,10 +6,10 @@ import type { AnalysisSettings, ParsedExport, PeriodSelection } from "@/lib/type
 import { availableYears } from "@/lib/analysis/wrapped";
 import { formatDayKey, formatHour, listTimeZones, makeLocalizer } from "@/lib/analysis/time";
 import { CARD_THRESHOLDS } from "@/lib/config/rules";
-import { Arrow, ArrowLeft, Check, Chevron, Info } from "./icons";
+import { Arrow, ArrowLeft, CATEGORY_ICON, Check, Chevron, Info } from "./icons";
 import { Logo } from "./ui";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
+const EASE = [0.23, 1, 0.32, 1] as const;
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 export function Coverage({
@@ -53,9 +53,6 @@ export function Coverage({
         </button>
       </nav>
       <div className="cov">
-        <motion.span className="eyebrow" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-          Step 3 · Data coverage
-        </motion.span>
         <motion.h1 className="display cov__title" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE }}>
           Here’s what <span className="serif">we found.</span>
         </motion.h1>
@@ -77,16 +74,25 @@ export function Coverage({
         <div className="cov__grid">
           <div>
             <div className="cats">
-              {[...found, ...missing].map((c, i) => (
+              {[...found, ...missing].map((c, i) => {
+                const Icon = CATEGORY_ICON[c.key];
+                return (
                 <motion.div
                   key={c.key}
                   className={`cat ${c.found ? "" : "cat--missing"}`}
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, ease: EASE, delay: 0.15 + i * 0.03 }}
+                  transition={{ duration: 0.5, ease: EASE, delay: 0.1 + Math.min(i, 8) * 0.035 }}
                 >
                   <div className="cat__top">
-                    <span className="cat__label">{c.label}</span>
+                    <span className="cat__label">
+                      {Icon && (
+                        <span className="cat__icon">
+                          <Icon width={16} height={16} />
+                        </span>
+                      )}
+                      {c.label}
+                    </span>
                     {c.found ? (
                       <span className="status status--ok">
                         <Check width={12} height={12} /> Found
@@ -104,7 +110,8 @@ export function Coverage({
                     </span>
                   )}
                 </motion.div>
-              ))}
+                );
+              })}
             </div>
             {missing.length > 0 && (
               <p style={{ color: "var(--cream-3)", fontSize: 13.5, marginTop: 14 }}>

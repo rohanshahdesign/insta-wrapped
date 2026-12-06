@@ -167,7 +167,7 @@ export function resolvePeriod(parsed: ParsedExport, settings: AnalysisSettings):
       startKey: p.start,
       endKey: p.end,
       label: `${formatDayKey(p.start, { year: true })} – ${formatDayKey(p.end, { year: true })}`,
-      title: "Your Instagram, decoded",
+      title: "Your Instagram, developed",
     };
   }
   const first = parsed.firstTimestamp ? local(parsed.firstTimestamp).dayKey : "2010-10-06";

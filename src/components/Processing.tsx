@@ -6,9 +6,9 @@ import { ShaderField } from "./ShaderField";
 
 const PHASE: Record<IngestProgress["phase"], string> = {
   reading: "Opening your archive",
-  parsing: "Reading your activity",
+  parsing: "Developing your activity",
   normalizing: "Lining up your timeline",
-  done: "Wrapping it up",
+  done: "Printing your recap",
 };
 
 export function Processing({ progress }: { progress: IngestProgress | null }) {
@@ -16,7 +16,7 @@ export function Processing({ progress }: { progress: IngestProgress | null }) {
   return (
     <section className="processing" aria-live="polite" aria-busy="true">
       <div style={{ position: "absolute", inset: 0, opacity: 0.55 }} aria-hidden>
-        <ShaderField palette={{ a: "#6c4dff", b: "#d7ff3a", c: "#ff4d2e", base: "#0c0b10" }} intensity={0.7 + pct / 300} />
+        <ShaderField palette={{ a: "#7a2412", b: "#ffcf6b", c: "#ff5a2e", base: "#15110e" }} intensity={0.7 + pct / 300} />
       </div>
       <div className="orbit" aria-hidden>
         {[260, 420, 600, 820].map((s, i) => (
@@ -27,12 +27,12 @@ export function Processing({ progress }: { progress: IngestProgress | null }) {
             animate={{ opacity: 1, scale: 1, rotate: i % 2 ? -360 : 360 }}
             transition={{ opacity: { duration: 1, delay: i * 0.1 }, scale: { duration: 1.4, delay: i * 0.1 }, rotate: { duration: 40 + i * 20, repeat: Infinity, ease: "linear" } }}
           >
-            <i style={{ position: "absolute", top: -4, left: "50%", width: 8, height: 8, borderRadius: "50%", background: ["#d7ff3a", "#ff4d2e", "#ff8bd1", "#6c4dff"][i] }} />
+            <i style={{ position: "absolute", top: -4, left: "50%", width: 8, height: 8, borderRadius: "50%", background: ["#ffcf6b", "#ff5a2e", "#ffb547", "#f2eadc"][i] }} />
           </motion.span>
         ))}
       </div>
       <div style={{ position: "relative" }}>
-        <span className="eyebrow">{progress ? PHASE[progress.phase] : "Getting ready"}</span>
+        <span className="processing__phase">{progress ? PHASE[progress.phase] : "Getting ready"}</span>
         <div className="display processing__num">
           {pct}
           <span className="serif" style={{ fontSize: "0.5em" }}>
