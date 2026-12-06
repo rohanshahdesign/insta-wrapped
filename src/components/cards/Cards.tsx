@@ -1,7 +1,7 @@
 "use client";
 
 import { animate, motion, useReducedMotion, type Variants } from "motion/react";
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { WrappedData } from "@/lib/analysis/wrapped";
 import type { CardId } from "@/lib/story/cards";
 import { INTERACTION_WEIGHTS, DOOMSCROLL_RULE } from "@/lib/config/rules";
@@ -99,6 +99,35 @@ function Foot({ children }: { children?: ReactNode }) {
         {SITE_HOST}
       </span>
     </motion.div>
+  );
+}
+
+/**
+ * One line of display type that shrinks (never grows) until it fits the
+ * width of its container. Works in the scaled viewer and in image export,
+ * because offsetWidth/scrollWidth ignore CSS transforms.
+ */
+function FitLine({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.fontSize = "";
+      const avail = el.parentElement?.clientWidth ?? el.clientWidth;
+      const need = el.scrollWidth;
+      if (need > avail && need > 0) {
+        const base = parseFloat(getComputedStyle(el).fontSize);
+        el.style.fontSize = `${Math.floor(base * (avail / need) * 0.98)}px`;
+      }
+    };
+    fit();
+    void document.fonts?.ready.then(fit);
+  }, [children]);
+  return (
+    <span ref={ref} className={className} style={{ display: "block", whiteSpace: "nowrap", width: "max-content", maxWidth: "none", ...style }}>
+      {children}
+    </span>
   );
 }
 
@@ -220,7 +249,7 @@ function Cover({ w, active, still }: CardProps) {
             Insta&shy;gram,
           </>
         )}
-        <span className="c-serif">developed.</span>
+        <FitLine className="c-serif">developed.</FitLine>
       </motion.h1>
       <motion.p className="cover__sub" variants={rise}>
         The likes, saves, creators and late-night rabbit holes, told through your own data.
@@ -324,10 +353,11 @@ function Year({ w, active, still }: CardProps) {
   const curName = isMonth ? MONTHS_LONG[Number(cur.key.slice(5, 7)) - 1] : cur.key;
   const parts = (
     [
-      [Heart, cur.parts.likes + cur.parts.commentLikes, "likes"],
+      [Heart, cur.parts.likes, "posts liked"],
       [StoryRing, cur.parts.story, "story reactions"],
-      [Comment, cur.parts.comments, "comments"],
-      [Bookmark, cur.parts.saves, "saves"],
+      [Heart, cur.parts.commentLikes, "comments liked"],
+      [Comment, cur.parts.comments, "comments written"],
+      [Bookmark, cur.parts.saves, "posts saved"],
     ] as const
   ).filter(([, v]) => v > 0);
   const partial = w.partialCoverage[0];
@@ -352,13 +382,13 @@ function Year({ w, active, still }: CardProps) {
       <motion.div className="year__readout" variants={rise} aria-live="polite">
         <div className="year__readout-head">
           <strong>{curName}</strong>
-          <span>{fmt(cur.count)} interactions</span>
+          <span>{fmt(cur.count)} things you did</span>
         </div>
         <div className="year__parts">
           {parts.length ? (
             parts.map(([Icon, v, l]) => (
-              <span key={l} title={l}>
-                <Icon width={13} height={13} /> {fmt(v)}
+              <span key={l}>
+                <Icon width={13} height={13} /> <b>{fmt(v)}</b> {l}
               </span>
             ))
           ) : (
@@ -568,7 +598,9 @@ function Personality({ w, active, still }: CardProps) {
       </motion.div>
       <motion.h2 className="c-display persona__name" variants={rise} style={{ fontSize: size }}>
         <span style={{ fontSize: "0.45em", display: "block", letterSpacing: "-0.02em" }}>The</span>
-        {words.join(" ")}
+        {words.map((word, i) => (
+          <FitLine key={i}>{word}</FitLine>
+        ))}
       </motion.h2>
       <motion.div className="persona__tag" variants={rise}>
         {p.tagline}
@@ -786,6 +818,7 @@ function Doomscroll({ w, active, still }: CardProps) {
   const r = w.reels!;
   const s = r.sessions!;
   const mins = Math.round(r.estimatedSeconds / 60);
+  const days = r.coverageDays;
   const perDay = Math.round(mins / Math.max(1, r.coverageDays));
   return (
     <Shell
@@ -808,23 +841,35 @@ function Doomscroll({ w, active, still }: CardProps) {
     >
       <Head left="08 · The doomscroll report" right="Estimate" />
       <motion.h2 className="c-display doom__title" variants={rise}>
-        Time on
-        <br />
-        <span className="c-serif">Reels.</span>
+        {r.isRecentOnly ? (
+          <>
+            Your last {days} {days === 1 ? "day" : "days"}
+            <br />
+            <span className="c-serif">on Reels.</span>
+          </>
+        ) : (
+          <>
+            Time on
+            <br />
+            <span className="c-serif">Reels.</span>
+          </>
+        )}
       </motion.h2>
       <motion.div className="c-display doom__span" variants={rise} style={{ fontSize: fitNumber(`${fmt(mins)}`, 200, 84) }}>
         {fmt(mins)}
         <span className="doom__unit">min</span>
       </motion.div>
       <motion.p className="doom__span-note" variants={rise}>
-        ≈ {formatDuration(r.estimatedSeconds)} across {r.coverageDays} {r.coverageDays === 1 ? "day" : "days"} of watch history
-        ({formatDayKey(r.coverageStart)} to {formatDayKey(r.coverageEnd)}), about {fmt(perDay)} min a day. Estimated from gaps between Reels.
+        ≈ {formatDuration(r.estimatedSeconds)}, about {fmt(perDay)} min a day ({formatDayKey(r.coverageStart)} to {formatDayKey(r.coverageEnd)}).
+        {r.isRecentOnly
+          ? " Instagram only exports your most recent watch history, so this isn’t your whole year."
+          : " Estimated from gaps between Reels."}
       </motion.p>
       <motion.div className="doom__grid" variants={rise}>
         <div className="doom__cell">
           <Flame className="stat__i" width={16} height={16} />
           <div className="stat__v">{formatDuration(s.longestBySpan.spanSeconds)}</div>
-          <div className="stat__l">longest rabbit hole</div>
+          <div className="stat__l">longest non-stop scroll</div>
         </div>
         <div className="doom__cell">
           <Reel className="stat__i" width={16} height={16} />

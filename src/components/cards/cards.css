@@ -339,9 +339,9 @@
 }
 
 .year__parts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
   margin-top: 6px;
   font-size: 12px;
   color: var(--c-dim);
@@ -352,6 +352,12 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
+}
+
+.year__parts b {
+  color: var(--c-fg);
+  font-weight: 600;
 }
 
 .months__bar--peak,
