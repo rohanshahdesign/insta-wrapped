@@ -6,6 +6,7 @@ import type { AnalysisSettings, ParsedExport, PeriodSelection } from "@/lib/type
 import { availableYears } from "@/lib/analysis/wrapped";
 import { formatDayKey, formatHour, listTimeZones, makeLocalizer } from "@/lib/analysis/time";
 import { CARD_THRESHOLDS } from "@/lib/config/rules";
+import { MISSING_TIPS } from "@/lib/ingest/categories";
 import { Arrow, ArrowLeft, CATEGORY_ICON, Check, Chevron, Info } from "./icons";
 import { Logo, Switch } from "./ui";
 
@@ -52,6 +53,9 @@ export function Coverage({
 
   const found = parsed.coverage.filter((c) => c.found);
   const missing = parsed.coverage.filter((c) => !c.found);
+  const tips = (Object.keys(MISSING_TIPS) as (keyof typeof MISSING_TIPS)[])
+    .map((k) => parsed.coverage.find((c) => c.key === k))
+    .filter((c): c is NonNullable<typeof c> => !!c && !c.found);
   const watch = parsed.coverage.find((c) => c.key === "watch_videos")!;
   const watchDays =
     watch.firstTimestamp && watch.lastTimestamp ? Math.round((watch.lastTimestamp - watch.firstTimestamp) / 86_400_000) + 1 : 0;
@@ -87,6 +91,41 @@ export function Coverage({
           {parsed.stats.mediaFilesIgnored > 0 && <span className="pill">{fmt(parsed.stats.mediaFilesIgnored)} {parsed.stats.mediaFilesIgnored === 1 ? "media file" : "photos & videos"} skipped</span>}
           {parsed.stats.messagesPresent && <span className="pill">{settings.includeDms ? "Messages counted, not read" : "Messages found, not opened"}</span>}
         </motion.div>
+
+        {tips.length > 0 && (
+          <motion.section className="tip" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE, delay: 0.25 }} aria-label="Missing data">
+            <div className="tip__head">
+              <span className="tip__icon">
+                <Info width={18} height={18} />
+              </span>
+              <div>
+                <h3>Heads up: {tips.length === 1 ? "one thing is" : `${tips.length} things are`} missing from your file</h3>
+                <p>
+                  Your Wrapped still works. But if you left {tips.length === 1 ? "this" : "these"} out when you exported, adding{" "}
+                  {tips.length === 1 ? "it" : "them"} next time gets you a fuller, more accurate recap.
+                </p>
+              </div>
+            </div>
+            <ul className="tip__list">
+              {tips.map((c) => {
+                const Icon = CATEGORY_ICON[c.key];
+                return (
+                  <li key={c.key}>
+                    <span className="tip__cat">
+                      {Icon && <Icon width={15} height={15} />}
+                      {c.label}
+                    </span>
+                    <span className="tip__gets">{MISSING_TIPS[c.key]}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="tip__how">
+              Tip: when you export, leave Customise information on <b>All available information</b>.{" "}
+              <a href="/export">See how</a>
+            </p>
+          </motion.section>
+        )}
 
         <div className="cov__grid">
           <div>

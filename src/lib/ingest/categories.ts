@@ -19,6 +19,22 @@ export interface CategoryDef {
   timeFields: string[];
 }
 
+/**
+ * What each category adds to the Wrapped, for the "missing data" tip shown
+ * after upload. Categories not listed here are left out of the tip.
+ */
+export const MISSING_TIPS: Partial<Record<CategoryKey, string>> = {
+  likes_posts: "Your big number, busiest month and inner circle",
+  saved: "The saved posts card",
+  watch_videos: "The Reels and doomscroll cards",
+  story_interactions: "Story reactions in your inner circle and busiest month",
+  comments: "Comments in your inner circle and personality",
+  likes_comments: "A fuller count of everything you did",
+  posts_viewed: "A better time on Instagram estimate",
+  following: "Your first follow of the year",
+  searches: "A better time on Instagram estimate",
+};
+
 export const CATEGORIES: CategoryDef[] = [
   {
     key: "likes_posts",

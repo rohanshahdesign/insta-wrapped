@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useMotionValue, useScroll, useSpring, useTransform } from "motion/react";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { EXPORT_GUIDES, EXPORT_GUIDE_UPDATED, NOT_NEEDED, RECOMMENDED_CATEGORIES, type Platform } from "@/lib/config/exportGuide";
-import { Android, Apple, Arrow, Globe, Lock, Sparkle } from "./icons";
+import { Android, Apple, Arrow, Globe, Lock, Phone, Sparkle } from "./icons";
 import { KindBadge, Logo } from "./ui";
 import { ShaderField } from "./ShaderField";
 
@@ -429,6 +429,16 @@ function Guide() {
           Updated {EXPORT_GUIDE_UPDATED}
         </span>
       </div>
+      <a className="guide__visual" href="/export">
+        <span className="guide__visual-ic">
+          <Phone width={20} height={20} />
+        </span>
+        <span className="guide__visual-text">
+          <strong>See every step with screenshots</strong>
+          <span>Real Instagram screens, with what to tap highlighted</span>
+        </span>
+        <Arrow width={18} height={18} />
+      </a>
       <div className="guide__tabs" role="tablist" aria-label="Your device">
         {(Object.keys(EXPORT_GUIDES) as Platform[]).map((p) => {
           const Icon = PLATFORM_ICON[p];
@@ -481,9 +491,7 @@ function Guide() {
           <div className="guide__note" style={{ marginTop: 10 }}>
             {g.outro}
           </div>
-          <a className="guide__more" href="/export">
-            See every step with screenshots <Arrow width={14} height={14} />
-          </a>
+
         </motion.div>
       </AnimatePresence>
       <div>
