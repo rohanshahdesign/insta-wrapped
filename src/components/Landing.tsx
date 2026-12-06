@@ -514,6 +514,7 @@ const CHAPTERS = [
   { n: "06", t: "Peak hour", d: "Your 24-hour rhythm on one clock.", bg: "var(--midnight)", fg: "#fff3e0" },
   { n: "07", t: "The Reels report", d: "If your export has watch history. Only what it actually covers.", bg: "var(--magenta)", fg: "#fff6f9" },
   { n: "08", t: "The doomscroll report", d: "Session estimates from timestamps, clearly labelled as estimates.", bg: "#0b0b0d", fg: "var(--lime)" },
+  { n: "09", t: "Time on Instagram", d: "A floor on your hours in the app, built from every timestamp you left.", bg: "#ffb08a", fg: "#2a1206" },
 ];
 
 function Chapters() {

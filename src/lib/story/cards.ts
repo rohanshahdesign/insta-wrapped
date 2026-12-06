@@ -2,7 +2,7 @@
  * Story-card selection (PRD §8). Cards declare what evidence they need; any
  * card without enough data is hidden with a user-facing reason.
  */
-import { CARD_THRESHOLDS } from "../config/rules";
+import { APP_TIME_RULE, CARD_THRESHOLDS } from "../config/rules";
 import type { WrappedData } from "../analysis/wrapped";
 
 export type CardId =
@@ -15,6 +15,7 @@ export type CardId =
   | "rhythm"
   | "reels"
   | "doomscroll"
+  | "app-time"
   | "memories"
   | "summary";
 
@@ -37,7 +38,8 @@ const ALL: CardMeta[] = [
   { id: "rhythm", chapter: "06", title: "Peak hour", showsAccounts: false },
   { id: "reels", chapter: "07", title: "The Reels report", showsAccounts: true },
   { id: "doomscroll", chapter: "08", title: "The doomscroll report", showsAccounts: false },
-  { id: "memories", chapter: "09", title: "Digital memories", showsAccounts: true },
+  { id: "app-time", chapter: "09", title: "Time on Instagram", showsAccounts: false },
+  { id: "memories", chapter: "10", title: "Digital memories", showsAccounts: true },
   { id: "summary", chapter: "Outro", title: "Summary", showsAccounts: true },
 ];
 
@@ -70,6 +72,10 @@ export function selectCards(w: WrappedData): {
         : (w.reels.sessions?.count ?? 0) < CARD_THRESHOLDS.minSessionsForDoomscroll
           ? "Too few viewing sessions detected."
           : null,
+    "app-time":
+      !w.appTime || w.appTime.sessions < APP_TIME_RULE.minSessions
+        ? "Too few timestamped sessions to estimate time on Instagram."
+        : null,
     memories: w.first ? null : "No timestamped interactions in this period.",
   };
   const shown: CardMeta[] = [];

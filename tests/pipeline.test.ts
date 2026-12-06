@@ -95,7 +95,7 @@ describe("end-to-end pipeline on the sample export", async () => {
   it("selects the full story sequence for a rich export", () => {
     const { shown } = selectCards(buildWrapped(parsed, settings()));
     expect(shown.map((c) => c.id)).toEqual([
-      "cover", "big-number", "year", "creators", "saved", "personality", "rhythm", "reels", "doomscroll", "memories", "summary",
+      "cover", "big-number", "year", "creators", "saved", "personality", "rhythm", "reels", "doomscroll", "app-time", "memories", "summary",
     ]);
   });
 });
@@ -164,5 +164,16 @@ describe("own account, DMs, coverage skew and watch time", async () => {
     expect(r.estimatedSeconds).toBeGreaterThan(0);
     expect(r.byMonth.reduce((a, b) => a + b.count, 0)).toBe(r.events);
     if (r.byDay) expect(r.byDay.reduce((a, b) => a + b.count, 0)).toBe(r.events);
+  });
+
+  it("estimates time on Instagram as a floor covering every session", () => {
+    const w = buildWrapped(parsed, settings());
+    const t = w.appTime!;
+    expect(t.sessions).toBeGreaterThan(20);
+    // At least the Reels estimate: watch records are a subset of all records.
+    expect(t.seconds).toBeGreaterThanOrEqual(w.reels!.estimatedSeconds * 0.9);
+    const monthMinutes = t.byMonth.reduce((a, b) => a + b.count, 0);
+    expect(Math.abs(monthMinutes - t.seconds / 60)).toBeLessThan(t.byMonth.length);
+    expect(w.metrics.find((m) => m.key === "estimated_app_time")?.kind).toBe("derived");
   });
 });

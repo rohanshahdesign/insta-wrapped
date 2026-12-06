@@ -16,6 +16,7 @@ import {
   DOOMSCROLL_RULE,
   INTERACTION_WEIGHTS,
   WATCH_TIME_RULE,
+  APP_TIME_RULE,
   PARSER_VERSION,
   SESSION_RULE_VERSION,
 } from "../config/rules";
@@ -120,6 +121,21 @@ export interface ReelsReport {
   } | null;
 }
 
+export interface AppTime {
+  /** Estimated seconds across the period. A floor: silent scrolling leaves no record. */
+  seconds: number;
+  sessions: number;
+  activeDays: number;
+  longest: { spanSeconds: number; label: string };
+  /** Estimated minutes per calendar month of the period. */
+  byMonth: Bucket[];
+  /** When view and watch history starts (richer data), if it starts after the period does. */
+  richFrom: string | null;
+  /** Minutes per day inside and before the rich window. */
+  richPerDay: number | null;
+  sparsePerDay: number | null;
+}
+
 export interface WrappedData {
   settings: AnalysisSettings;
   periodLabel: string;
@@ -171,6 +187,7 @@ export interface WrappedData {
   } | null;
   follows: { count: number; firstInPeriod: Moment | null } | null;
   reels: ReelsReport | null;
+  appTime: AppTime | null;
   personality: { primary: Archetype; all: Archetype[]; ruleVersion: string };
   metrics: MetricResult[];
   parserVersion: string;
@@ -603,6 +620,59 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
     };
   }
 
+  // ── Time on Instagram (estimate from every timestamp) ──
+  let appTime: AppTime | null = null;
+  {
+    const appSessions = detectSessions(
+      rows.map((r) => r.e.timestampUtc),
+      APP_TIME_RULE.gapMinutes,
+    );
+    if (appSessions.length) {
+      const secs = (s: DetectedSession) =>
+        s.spanSeconds +
+        (s.eventCount > 1
+          ? Math.min(APP_TIME_RULE.maxTailSeconds, s.spanSeconds / (s.eventCount - 1))
+          : APP_TIME_RULE.singleRecordSeconds);
+      const perMonth = new Map<string, number>();
+      const perDay = new Map<string, number>();
+      let total = 0;
+      for (const s of appSessions) {
+        const v = secs(s);
+        total += v;
+        const p = local(s.start);
+        perMonth.set(p.monthKey, (perMonth.get(p.monthKey) ?? 0) + v);
+        perDay.set(p.dayKey, (perDay.get(p.dayKey) ?? 0) + v);
+      }
+      const longest = [...appSessions].sort((a, b) => b.spanSeconds - a.spanSeconds)[0];
+      // Watch and view history usually only covers recent weeks; before that, only taps are on record.
+      const richRows = rows.filter((r) => r.e.category === "watch_videos" || r.e.category === "posts_viewed");
+      const richStart = richRows.length ? richRows.reduce((m, r) => (r.p.dayKey < m ? r.p.dayKey : m), richRows[0].p.dayKey) : null;
+      const richFrom = richStart && daysBetween(startKey, richStart) > 45 ? richStart : null;
+      let richPerDay: number | null = null;
+      let sparsePerDay: number | null = null;
+      if (richFrom) {
+        let rich = 0;
+        let sparse = 0;
+        for (const [k, v] of perDay) (k >= richFrom ? (rich += v) : (sparse += v));
+        const lastKey = rows.at(-1)!.p.dayKey < endKey ? rows.at(-1)!.p.dayKey : endKey;
+        richPerDay = Math.round(rich / 60 / Math.max(1, daysBetween(richFrom, lastKey) + 1));
+        sparsePerDay = Math.round(sparse / 60 / Math.max(1, daysBetween(startKey, richFrom)));
+      }
+      appTime = {
+        seconds: Math.round(total),
+        sessions: appSessions.length,
+        activeDays: perDay.size,
+        longest: { spanSeconds: longest.spanSeconds, label: momentLabel(local(longest.start)) },
+        byMonth: [...perMonth.entries()]
+          .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+          .map(([k, v]) => ({ key: k, label: MONTHS_SHORT[Number(k.slice(5, 7)) - 1], count: Math.round(v / 60) })),
+        richFrom,
+        richPerDay,
+        sparsePerDay,
+      };
+    }
+  }
+
   const lateNightShare = totalInteractions ? late / totalInteractions : null;
   const watchPerDay = reels ? reels.events / Math.max(reels.activeDays, 1) : null;
   const personality = pickArchetype({
@@ -826,6 +896,19 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
     confidence: "low",
   });
 
+  if (appTime)
+    add({
+      key: "estimated_app_time",
+      label: "Estimated time on Instagram",
+      value: appTime.seconds,
+      display: formatDuration(appTime.seconds),
+      sourceCategories: [...new Set(rows.map((r) => r.e.category))],
+      calculation: `Every timestamped record (likes, comments, saves, story reactions, searches, follows, posts, watch and view history) grouped into sessions split at gaps over ${APP_TIME_RULE.gapMinutes} min. Each session counts from first to last record plus one typical gap (capped at ${APP_TIME_RULE.maxTailSeconds}s; ${APP_TIME_RULE.singleRecordSeconds}s for single-record sessions).`,
+      coverageNote: "Instagram does not export screen time. Scrolling without tapping anything leaves no record outside the recent watch window, so this is a floor, not your real total.",
+      kind: "derived",
+      confidence: "low",
+    });
+
   return {
     settings,
     periodLabel: period.label,
@@ -860,6 +943,7 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
     saved,
     follows,
     reels,
+    appTime,
     personality,
     metrics,
     parserVersion: parsed.parserVersion ?? PARSER_VERSION,

@@ -4,7 +4,7 @@ import { animate, motion, useReducedMotion, type Variants } from "motion/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { WrappedData } from "@/lib/analysis/wrapped";
 import type { CardId } from "@/lib/story/cards";
-import { INTERACTION_WEIGHTS, DOOMSCROLL_RULE } from "@/lib/config/rules";
+import { INTERACTION_WEIGHTS, DOOMSCROLL_RULE, APP_TIME_RULE } from "@/lib/config/rules";
 import { MONTHS_LONG, MONTHS_SHORT, formatDayKey, formatDuration, formatHour } from "@/lib/analysis/time";
 import { Bookmark, Calendar, Clock as ClockIcon, Comment, Flame, Heart, Moon, Reel, StoryRing, Info, Send, Sparkle, Users } from "../icons";
 import { SITE_HOST } from "@/lib/config/site";
@@ -913,6 +913,64 @@ function Doomscroll({ w, active, still }: CardProps) {
   );
 }
 
+function AppTime({ w, active, still }: CardProps) {
+  const t = w.appTime!;
+  const mins = Math.round(t.seconds / 60);
+  const useHours = mins >= 120;
+  const big = useHours ? fmt(Math.round(mins / 60)) : fmt(mins);
+  const months = w.timeline.unit === "month" ? w.timeline.buckets.map((b) => ({ key: b.key, count: t.byMonth.find((m) => m.key === b.key)?.count ?? 0 })) : t.byMonth;
+  const max = Math.max(1, ...months.map((m) => m.count));
+  const peak = months.reduce((best, x, i) => (x.count > months[best].count ? i : best), 0);
+  const perActive = Math.round(mins / Math.max(1, t.activeDays));
+  return (
+    <Shell className="card--apptime" active={active} still={still} art={<Rings color="#2a1206" style={{ width: 420, height: 420, right: -220, top: -170, opacity: 0.5 }} />}>
+      <Head left="09 · Time on Instagram" right="Estimate" />
+      <motion.div className="c-serif apptime__pre" variants={rise}>
+        You spent at least
+      </motion.div>
+      <motion.div className="c-display apptime__num" variants={rise} style={{ fontSize: fitNumber(big, 190, 112) }}>
+        {big}
+        <span className="apptime__unit">{useHours ? "hours" : "min"}</span>
+      </motion.div>
+      <motion.p className="apptime__note" variants={rise}>
+        on Instagram, across {fmt(t.sessions)} sessions on {fmt(t.activeDays)} days.
+      </motion.p>
+      <div className="wk apptime__bars" style={{ gridTemplateColumns: `repeat(${months.length}, 1fr)`, gap: months.length > 16 ? 2 : 4 }}>
+        {months.map((x, i) => (
+          <div className="wk__col" key={x.key} title={`${x.key}: ${fmt(x.count)} min`}>
+            <motion.div className={`wk__bar ${i === peak ? "wk__bar--peak" : ""}`} style={{ height: `${(x.count / max) * 100}%` }} variants={growY(Math.min(i, 12))} />
+            <span className="wk__lbl">{months.length <= 12 ? MONTHS_SHORT[Number(x.key.slice(5, 7)) - 1].slice(0, 1) : ""}</span>
+          </div>
+        ))}
+      </div>
+      <motion.div className="stats3" variants={rise}>
+        <div className="stat">
+          <div className="stat__v">{perActive < 120 ? `${fmt(perActive)} min` : formatDuration(perActive * 60)}</div>
+          <div className="stat__l">a day, on days you showed up</div>
+        </div>
+        <div className="stat">
+          <div className="stat__v">{formatDuration(t.longest.spanSeconds)}</div>
+          <div className="stat__l">longest session</div>
+        </div>
+        <div className="stat">
+          <div className="stat__v">{fmt(Math.round(t.sessions / Math.max(1, t.activeDays)))}</div>
+          <div className="stat__l">times a day you opened it</div>
+        </div>
+      </motion.div>
+      <motion.div className="apptime__why" variants={rise}>
+        <Info width={13} height={13} />
+        <span>
+          <b>Why “at least”?</b> Instagram doesn’t export screen time. We add up sessions from everything you did that left a timestamp.
+          {t.richFrom && t.richPerDay !== null && t.sparsePerDay !== null
+            ? ` Since ${formatDayKey(t.richFrom)}, when your watch history starts, that’s about ${fmt(t.richPerDay)} min a day, against ${fmt(t.sparsePerDay)} before it, when only taps were recorded.`
+            : " Scrolling without tapping leaves no trace, so your real number is higher."}
+        </span>
+      </motion.div>
+      <Foot>Sessions split at quiet gaps over {APP_TIME_RULE.gapMinutes} min.</Foot>
+    </Shell>
+  );
+}
+
 const VERB: Record<string, string> = {
   like: "You liked a post from",
   comment: "You commented on a post by",
@@ -934,7 +992,7 @@ function Memories({ w, active, still, name }: CardProps) {
   if (w.last) items.push({ when: `Last recorded · ${w.last.label}`, what: say(w.last) });
   return (
     <Shell className="card--memories" active={active} still={still}>
-      <Head left="09 · Digital memories" right={w.periodLabel} />
+      <Head left="10 · Digital memories" right={w.periodLabel} />
       <motion.h2 className="c-display mem__title" variants={rise}>
         The bits
         <br />
@@ -980,6 +1038,8 @@ function Summary({ w, active, still, name }: CardProps) {
   if (w.topCreators[0]) rows.push(["Top creator", `@${name(w.topCreators[0].username)}`, Users]);
   if (w.peaks.month) rows.push(["Loudest month", w.peaks.month.label, Calendar]);
   if (w.peaks.hour !== null) rows.push(["Peak hour", formatHour(w.peaks.hour), ClockIcon]);
+  if (w.appTime && w.appTime.sessions >= APP_TIME_RULE.minSessions)
+    rows.push(["Time on Instagram", `${fmt(Math.round(w.appTime.seconds / 3600))}+ hrs`, ClockIcon]);
   if (w.reels && w.reels.events >= 20) rows.push([w.reels.isRecentOnly ? "Recent Reels" : "Reels records", fmt(w.reels.events), Reel]);
   rows.push(["Personality", w.personality.primary.name.replace(/^The /, ""), Sparkle]);
   return (
@@ -1037,6 +1097,7 @@ export const CARD_COMPONENTS: Record<CardId, (p: CardProps) => ReactNode> = {
   rhythm: Rhythm,
   reels: Reels,
   doomscroll: Doomscroll,
+  "app-time": AppTime,
   memories: Memories,
   summary: Summary,
 };
@@ -1052,6 +1113,7 @@ export const CARD_AMBIENT: Record<CardId, string> = {
   rhythm: "radial-gradient(circle at 50% 50%, #b86b00, transparent 60%)",
   reels: "radial-gradient(circle at 50% 50%, #ff2e7e, transparent 60%)",
   doomscroll: "radial-gradient(circle at 50% 50%, #5a7a00, transparent 60%)",
+  "app-time": "radial-gradient(circle at 50% 50%, #ff8a4c, transparent 60%)",
   memories: "radial-gradient(circle at 50% 50%, #c2410c, transparent 60%)",
   summary: "radial-gradient(circle at 30% 30%, #6c4dff, transparent 60%), radial-gradient(circle at 70% 70%, #ff2e7e, transparent 60%)",
 };

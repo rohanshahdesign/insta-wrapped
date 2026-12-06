@@ -28,6 +28,21 @@ export const INTERACTION_WEIGHTS = {
 } as const;
 
 /** Estimated viewing time: added after the last record of each session (the last Reel still got watched). */
+/**
+ * "Time on Instagram" estimate: every timestamped thing you did, grouped into
+ * sessions. Instagram exports no screen time, so this is a floor, not a total.
+ */
+export const APP_TIME_RULE = {
+  /** A quiet gap longer than this starts a new session, minutes. */
+  gapMinutes: 10,
+  /** Cap on the time added after a session's last record, seconds. */
+  maxTailSeconds: 60,
+  /** Time credited to a session with a single record, seconds. */
+  singleRecordSeconds: 30,
+  /** Minimum sessions before the card is shown. */
+  minSessions: 20,
+};
+
 export const WATCH_TIME_RULE = {
   /** Cap on the tail added per session, seconds. */
   maxTailSeconds: 45,
