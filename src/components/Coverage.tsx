@@ -43,7 +43,7 @@ export function Coverage({
         await onLoadDms((done, total) => setDmState({ busy: true, done, total }));
         setDmState({ busy: false, done: 0, total: 0 });
       } catch {
-        setDmState({ busy: false, done: 0, total: 0, error: "Couldn’t read the chats in this export." });
+        setDmState({ busy: false, done: 0, total: 0, error: "Couldn’t read the chats in your file." });
         return;
       }
     }
@@ -79,13 +79,13 @@ export function Coverage({
               <span className="dot" /> {formatDayKey(first, { year: true })} → {formatDayKey(last, { year: true })}
             </span>
           )}
-          <span className="pill">{fmt(parsed.events.length)} timestamped records</span>
+          <span className="pill">{fmt(parsed.events.length)} activities</span>
           <span className="pill">
-            {found.length} of {parsed.coverage.length} categories
+            {found.length} of {parsed.coverage.length} kinds of data
           </span>
           <span className="pill">{fmt(parsed.stats.recognizedFiles)} files read</span>
           {parsed.stats.mediaFilesIgnored > 0 && <span className="pill">{fmt(parsed.stats.mediaFilesIgnored)} {parsed.stats.mediaFilesIgnored === 1 ? "media file" : "photos & videos"} skipped</span>}
-          {parsed.stats.messagesPresent && <span className="pill">{settings.includeDms ? "Messages counted, not read" : "Messages found, left sealed"}</span>}
+          {parsed.stats.messagesPresent && <span className="pill">{settings.includeDms ? "Messages counted, not read" : "Messages found, not opened"}</span>}
         </motion.div>
 
         <div className="cov__grid">
@@ -115,15 +115,15 @@ export function Coverage({
                         <Check width={12} height={12} /> Found
                       </span>
                     ) : (
-                      <span className="status status--no">Not in export</span>
+                      <span className="status status--no">Not in your file</span>
                     )}
                   </div>
                   <span className="cat__range">{c.description}</span>
-                  <span className="cat__count">{c.found ? fmt(c.events) : "Not available in this export"}</span>
+                  <span className="cat__count">{c.found ? fmt(c.events) : "Not in your file"}</span>
                   {c.found && c.firstTimestamp && c.lastTimestamp && (
                     <span className="cat__range">
                       {formatDayKey(local(c.firstTimestamp).dayKey, { year: true })} to {formatDayKey(local(c.lastTimestamp).dayKey, { year: true })}
-                      {c.duplicates ? ` · ${fmt(c.duplicates)} duplicates removed` : ""}
+                      {c.duplicates ? ` · ${fmt(c.duplicates)} repeats removed` : ""}
                     </span>
                   )}
                 </motion.div>
@@ -132,7 +132,7 @@ export function Coverage({
             </div>
             {missing.length > 0 && (
               <p style={{ color: "var(--cream-3)", fontSize: 13.5, marginTop: 14 }}>
-                A missing category means it wasn’t in this export, not that you had no activity of that kind. Request “All available information” to include it.
+                “Not in your file” means Instagram didn’t include it, not that you never did it. Pick “All available information” when you export to get everything.
               </p>
             )}
           </div>
@@ -144,14 +144,14 @@ export function Coverage({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, ease: EASE, delay: 0.2 }}
             >
-              <span className={`status ${watch.found ? "status--ok" : "status--no"}`}>{watch.found ? "● Watch history detected" : "○ No watch history"}</span>
-              <h3 style={{ marginTop: 10 }}>{watch.found ? `${fmt(watch.events)} watch records across ${watchDays} days` : "Reels chapters will be skipped"}</h3>
+              <span className={`status ${watch.found ? "status--ok" : "status--no"}`}>{watch.found ? "● Watch history found" : "○ No watch history"}</span>
+              <h3 style={{ marginTop: 10 }}>{watch.found ? `${fmt(watch.events)} Reels watched over ${watchDays} days` : "No Reels cards this time"}</h3>
               <p>
                 {watch.found
                   ? watchDays < CARD_THRESHOLDS.fullYearWatchCoverageDays
-                    ? "Instagram only included a recent window, so Reels cards will be labelled “Recent Reels activity” and never projected across the year."
-                    : "Coverage looks long enough for a full-period Reels report."
-                  : "Your export doesn’t include video watch history. Everything else works as normal."}
+                    ? "Instagram only gave us your last few weeks of Reels, so those cards show just that stretch."
+                    : "That’s enough to cover the whole period."
+                  : "Your file doesn’t have your Reels watch history. Everything else still works."}
               </p>
             </motion.div>
 
@@ -207,7 +207,7 @@ export function Coverage({
                 </div>
               )}
               <div className="field">
-                <label htmlFor="tz">Timezone</label>
+                <label htmlFor="tz">Time zone</label>
                 <select id="tz" className="select" value={settings.timeZone} onChange={(e) => onChange({ ...settings, timeZone: e.target.value })}>
                   {zones.map((z) => (
                     <option key={z} value={z}>
@@ -217,7 +217,7 @@ export function Coverage({
                 </select>
                 <span style={{ fontSize: 12.5, color: "var(--cream-3)", display: "flex", gap: 6 }}>
                   <Info width={14} height={14} style={{ flexShrink: 0, marginTop: 2 }} />
-                  Instagram stores times in UTC. We assumed your browser’s timezone. Change it if you spent the year elsewhere.
+                  We’re using your device’s time zone. Change it if you spent most of the year somewhere else.
                 </span>
               </div>
               <div className="field">
@@ -238,8 +238,8 @@ export function Coverage({
                 <span className="field__hint">
                   <Info width={14} height={14} />
                   {parsed.ownerGuess && parsed.ownerGuess === settings.ownUsername
-                    ? "Read from your archive’s name. Your own account is left out of every ranking."
-                    : "Your own account is left out of every ranking."}
+                    ? "We found this in your file’s name. Your own account never shows up in your rankings."
+                    : "Your own account never shows up in your rankings."}
                 </span>
               </div>
               {parsed.stats.messagesPresent && (
@@ -253,17 +253,17 @@ export function Coverage({
                       ? `Counting chats… ${dmState.total ? `${dmState.done} of ${dmState.total}` : ""}`
                       : dmState.error ??
                         (settings.includeDms && parsed.dms
-                          ? `${parsed.dms.length.toLocaleString("en-US")} messages counted from 1:1 chats. Only counts and dates are kept, never what was said.`
-                          : "Off by default. When on, we count messages per 1:1 chat on this device, never reading or keeping what was said.")}
+                          ? `${parsed.dms.length.toLocaleString("en-US")} messages counted from one-on-one chats. We keep the counts and dates, never the words.`
+                          : "Off unless you turn it on. We only count how many messages you swapped with each person. We never read or keep what was said.")}
                   </span>
                 </div>
               )}
               <details className="adv field">
                 <summary>
-                  Advanced estimate settings <Chevron width={16} height={16} />
+                  Fine-tune the estimates <Chevron width={16} height={16} />
                 </summary>
                 <div className="field">
-                  <label htmlFor="gap">Session gap · {settings.sessionGapMinutes} min</label>
+                  <label htmlFor="gap">Break between scrolls · {settings.sessionGapMinutes} min</label>
                   <input
                     id="gap"
                     className="range"
@@ -274,11 +274,11 @@ export function Coverage({
                     onChange={(e) => onChange({ ...settings, sessionGapMinutes: Number(e.target.value) })}
                   />
                   <span style={{ fontSize: 12.5, color: "var(--cream-3)" }}>
-                    Watch records closer together than this are grouped into one viewing session.
+                    Reels watched closer together than this count as one scroll.
                   </span>
                 </div>
                 <div className="field">
-                  <span className="label">Late night window</span>
+                  <span className="label">What counts as late night</span>
                   <div className="row2">
                     <select
                       className="select"
@@ -329,7 +329,7 @@ export function Coverage({
           <span className="cta-bar__text">
             {periodEvents !== null ? (
               <>
-                <strong>{fmt(periodEvents)}</strong> records in{" "}
+                <strong>{fmt(periodEvents)}</strong> things you did in{" "}
                 <strong>{p.kind === "year" ? p.year : "your whole history"}</strong>, ready to unwrap.
               </>
             ) : (

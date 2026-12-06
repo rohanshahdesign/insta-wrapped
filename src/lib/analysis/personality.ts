@@ -40,9 +40,9 @@ export function evaluateArchetypes(i: PersonalityInput): Archetype[] {
       key: "collector",
       name: "The Collector",
       tagline: "You don’t just scroll past it. You keep it.",
-      rule: "Saves are at least 20% of recorded interactions.",
+      rule: "At least 1 in 5 of the things you did were saves.",
       strength: share / 0.2,
-      evidence: `${pct(share)} of your recorded interactions were saves.`,
+      evidence: `${pct(share)} of everything you did was saving posts.`,
       qualifies: share >= 0.2 && i.saves >= 10,
     });
   }
@@ -53,9 +53,9 @@ export function evaluateArchetypes(i: PersonalityInput): Archetype[] {
       key: "social-butterfly",
       name: "The Social Butterfly",
       tagline: "Never a lurker. Always in the replies.",
-      rule: "Comments and story interactions are at least 15% of recorded interactions.",
+      rule: "Comments and story reactions make up at least 15% of what you did.",
       strength: share / 0.15,
-      evidence: `${pct(share)} of your interactions were comments or story replies and reactions.`,
+      evidence: `${pct(share)} of what you did was commenting or reacting to stories.`,
       qualifies: share >= 0.15 && social >= 10,
     });
   }
@@ -64,9 +64,9 @@ export function evaluateArchetypes(i: PersonalityInput): Archetype[] {
       key: "night-owl",
       name: "The Night Owl",
       tagline: "Your feed comes alive after midnight.",
-      rule: "At least 18% of timestamped activity happened between midnight and 5 AM.",
+      rule: "At least 18% of your activity happened between midnight and 5 AM.",
       strength: i.lateNightShare / 0.18,
-      evidence: `${pct(i.lateNightShare)} of your timestamped activity was between midnight and 5 AM.`,
+      evidence: `${pct(i.lateNightShare)} of your activity happened between midnight and 5 AM.`,
       qualifies: i.lateNightShare >= 0.18 && i.interactions >= 50,
     });
   }
@@ -76,9 +76,9 @@ export function evaluateArchetypes(i: PersonalityInput): Archetype[] {
       key: "explorer",
       name: "The Explorer",
       tagline: "No algorithm can keep you in one lane.",
-      rule: "Interacted with at least 100 different accounts, at a ratio of at least 1 account per 4 interactions.",
+      rule: "You reacted to at least 100 different accounts, and a new account at least once every 4 things you did.",
       strength: Math.min(i.distinctAccounts / 100, ratio / 0.25),
-      evidence: `You interacted with ${i.distinctAccounts.toLocaleString()} different accounts.`,
+      evidence: `You liked, saved or commented on ${i.distinctAccounts.toLocaleString()} different accounts.`,
       qualifies: i.distinctAccounts >= 100 && ratio >= 0.25,
     });
   }
@@ -87,9 +87,9 @@ export function evaluateArchetypes(i: PersonalityInput): Archetype[] {
       key: "reels-regular",
       name: "The Reels Regular",
       tagline: "Just one more. And another. And another.",
-      rule: "An average of at least 40 recorded watch events per day of watch-history coverage.",
+      rule: "You watched at least 40 Reels a day on average.",
       strength: i.watchEventsPerDay / 40,
-      evidence: `${Math.round(i.watchEventsPerDay)} recorded watch events per covered day.`,
+      evidence: `You watched about ${Math.round(i.watchEventsPerDay)} Reels a day.`,
       qualifies: i.watchEventsPerDay >= 40,
     });
   }
@@ -99,9 +99,9 @@ export function evaluateArchetypes(i: PersonalityInput): Archetype[] {
       key: "quiet-observer",
       name: "The Quiet Observer",
       tagline: "You see everything. You say very little.",
-      rule: "At least 100 recorded views for every comment written.",
+      rule: "You watched or viewed at least 100 posts for every comment you wrote.",
       strength: ratio / 100,
-      evidence: `${Math.round(ratio).toLocaleString()} recorded views for every comment.`,
+      evidence: `You watched or viewed ${Math.round(ratio).toLocaleString()} posts for every comment you wrote.`,
       qualifies: ratio >= 100 && i.passiveViews >= 200,
     });
   }
@@ -115,12 +115,12 @@ export function pickArchetype(i: PersonalityInput): { primary: Archetype; all: A
       key: "double-tapper",
       name: "The Double-Tapper",
       tagline: "Steady, generous, everywhere at once.",
-      rule: "Shown when no other archetype’s rule is met. Likes make up most of your activity.",
+      rule: "Shown when none of the other types fit. Most of what you did was liking posts.",
       strength: 1,
       evidence:
         i.likes !== null
-          ? `${Math.round((i.likes / Math.max(i.interactions, 1)) * 100)}% of your recorded interactions were likes.`
-          : "Your activity was spread evenly across interaction types.",
+          ? `${Math.round((i.likes / Math.max(i.interactions, 1)) * 100)}% of everything you did was liking posts.`
+          : "You spread your activity evenly across likes, saves and comments.",
       qualifies: true,
     };
   return { primary, all, ruleVersion: PERSONALITY_RULE_VERSION };

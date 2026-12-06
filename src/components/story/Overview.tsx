@@ -7,6 +7,7 @@ import type { ParsedExport } from "@/lib/types";
 import type { CardId, CardMeta } from "@/lib/story/cards";
 import { PARSER_VERSION, PERSONALITY_RULE_VERSION, SESSION_RULE_VERSION } from "@/lib/config/rules";
 import { CATEGORY_BY_KEY } from "@/lib/ingest/categories";
+import { formatDayKey } from "@/lib/analysis/time";
 import { StoryCard } from "../cards/Cards";
 import { Check, Close, Download, Info, Play, Trash } from "../icons";
 import { KindBadge, Logo, Switch } from "../ui";
@@ -158,7 +159,7 @@ export function Overview({
         {hidden.length > 0 && (
           <>
             <h3 style={{ margin: "56px 0 0", fontSize: 18 }}>Cards we left out</h3>
-            <p style={{ color: "var(--cream-3)", fontSize: 14, margin: "6px 0 0" }}>We only show a chapter when your export has enough evidence for it.</p>
+            <p style={{ color: "var(--cream-3)", fontSize: 14, margin: "6px 0 0" }}>We only show a card when your file has enough data for it.</p>
             <div className="hidden-list" style={{ marginTop: 16 }}>
               {hidden.map((h) => (
                 <div className="hidden-item" key={h.id}>
@@ -190,7 +191,7 @@ export function Overview({
               transition={{ duration: 0.6, ease: EASE }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <h3 className="panel__title">Methodology</h3>
+                <h3 className="panel__title">How we got these</h3>
                 <button className="icon-btn" onClick={() => setMethod(false)} aria-label="Close">
                   <Close width={17} height={17} />
                 </button>
@@ -199,7 +200,7 @@ export function Overview({
                 Every number, <span className="serif">explained.</span>
               </h2>
               <p style={{ color: "var(--cream-2)", fontSize: 14 }}>
-                Period {w.startKey} → {w.endKey} · {w.settings.timeZone}. Measured = counted records. Derived = calculated from timestamps. Playful = for fun.
+                {formatDayKey(w.startKey, { year: true })} to {formatDayKey(w.endKey, { year: true })} · {w.settings.timeZone.replace(/_/g, " ")} time. Counted = straight from your file. Estimated = worked out from times. Playful = just for fun.
               </p>
               {w.metrics.map((m) => (
                 <div className="metric" key={m.key}>

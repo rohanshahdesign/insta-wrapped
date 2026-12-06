@@ -110,7 +110,7 @@ function Hero({ onDemo }: { onDemo: () => void }) {
           </span>
         </h1>
         <motion.p className="hero__lede" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.55 }}>
-          All the likes, saves, comments, creators and late-night rabbit holes, turned into a recap of your year. Built from your own Instagram data export, processed right here in your browser.
+          Your likes, saves, comments, favourite accounts and late-night scrolling, turned into a recap of your year. Made from the data file Instagram gives you, right here in your browser.
         </motion.p>
         <motion.div className="hero__ctas" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.65 }}>
           <a className="btn" href="#upload">
@@ -122,7 +122,7 @@ function Hero({ onDemo }: { onDemo: () => void }) {
         </motion.div>
         <motion.div className="hero__trust" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1, delay: 0.85 }}>
           <span className="pill">
-            <Lock width={13} height={13} /> No login, no Meta API
+            <Lock width={13} height={13} /> No login needed
           </span>
           <span className="pill">Messages stay closed</span>
           <span className="pill">Nothing stored</span>
@@ -187,9 +187,9 @@ function PreviewBig() {
   return (
     <div style={{ ...mini, background: "var(--vermilion)", color: "#170804" }}>
       <span className="mono" style={{ fontSize: 9, opacity: 0.7 }}>01 · The big number</span>
-      <span className="mono" style={{ fontSize: 9, marginTop: 26 }}>This year you made</span>
+      <span className="mono" style={{ fontSize: 9, marginTop: 26 }}>This year you racked up</span>
       <span className="display" style={{ fontSize: 72, letterSpacing: "-0.055em", marginTop: 6 }}>5,284</span>
-      <span className="serif" style={{ fontSize: 22 }}>recorded interactions.</span>
+      <span className="serif" style={{ fontSize: 22 }}>likes, saves & more.</span>
       <div style={{ marginTop: "auto", display: "grid", gap: 7 }}>
         {[92, 40, 26, 14].map((w, i) => (
           <div key={i} style={{ height: 3, borderRadius: 3, background: "rgba(23,8,4,.15)" }}>
@@ -276,7 +276,7 @@ function UploadSection({ onFiles, onDemo, error, notice }: LandingProps) {
           </h2>
         </div>
         <p className="section__lede">
-          Instagram lets anyone download a copy of their data. Request it once (it’s free and takes a few minutes), then drop the ZIP here. We never ask for your password.
+          Instagram lets anyone download a copy of their data. Ask for it once (it’s free and takes a minute), then drop the ZIP file here. We never ask for your password.
         </p>
       </div>
       <div className="upload-grid">
@@ -355,7 +355,7 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
           {over ? "Let go." : "Drop your ZIP"}
         </h3>
         <p className="drop__sub">
-          The file from “Export your information”, in JSON format. Got several parts? Drop them all at once.
+          The ZIP file from “Export your information”, set to JSON. Got more than one file? Drop them all at once.
         </p>
         <div className="drop__actions" style={{ marginTop: 22 }}>
           <button
@@ -392,15 +392,15 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
           <motion.div key="assure" className="drop__assurances" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <div className="assure">
               <strong>Read in your browser</strong>
-              Only the small JSON files are opened. Photos and videos are skipped.
+              We only open the small data files. Your photos and videos are skipped.
             </div>
             <div className="assure">
-              <strong>DMs stay sealed</strong>
-              Message folders are never decompressed or read.
+              <strong>Chats stay private</strong>
+              We don’t open your chats unless you ask us to count them, and we never read what was said.
             </div>
             <div className="assure">
               <strong>Gone when you leave</strong>
-              No account, no server, no tracking of your data.
+              No account, nothing saved, nothing sent anywhere.
             </div>
           </motion.div>
         )}
@@ -507,14 +507,14 @@ function Guide() {
 
 const CHAPTERS = [
   { n: "01", t: "The big number", d: "Every like, save, comment and story reaction, counted.", bg: "var(--vermilion)", fg: "#170804" },
-  { n: "02", t: "Your year in activity", d: "Your loudest month, streaks and a daily heatmap.", bg: "var(--paper)", fg: "#14110d" },
-  { n: "03", t: "Your inner circle", d: "The creators you showed up for most, with the maths shown.", bg: "var(--cobalt)", fg: "var(--cream)" },
+  { n: "02", t: "Your year in activity", d: "Your busiest month, your best streak and every day of your year.", bg: "var(--paper)", fg: "#14110d" },
+  { n: "03", t: "Your inner circle", d: "The accounts you showed the most love, and how we scored them.", bg: "var(--cobalt)", fg: "var(--cream)" },
   { n: "04", t: "Saved-content era", d: "What you kept for later, and who you kept it from.", bg: "var(--lime)", fg: "#11140a" },
-  { n: "05", t: "Your personality", d: "Night Owl? Collector? A playful archetype from transparent rules.", bg: "#ffb3de", fg: "#1d0716" },
-  { n: "06", t: "Peak hour", d: "Your 24-hour rhythm on one clock.", bg: "var(--midnight)", fg: "#fff3e0" },
-  { n: "07", t: "The Reels report", d: "If your export has watch history. Only what it actually covers.", bg: "var(--magenta)", fg: "#fff6f9" },
-  { n: "08", t: "The doomscroll report", d: "Session estimates from timestamps, clearly labelled as estimates.", bg: "#0b0b0d", fg: "var(--lime)" },
-  { n: "09", t: "Time on Instagram", d: "A floor on your hours in the app, built from every timestamp you left.", bg: "#ffb08a", fg: "#2a1206" },
+  { n: "05", t: "Your personality", d: "Night Owl? Collector? A fun label from simple rules.", bg: "#ffb3de", fg: "#1d0716" },
+  { n: "06", t: "Peak hour", d: "The time of day you’re most on Instagram, on a clock.", bg: "var(--midnight)", fg: "#fff3e0" },
+  { n: "07", t: "The Reels report", d: "How many Reels you watched, if your file includes them.", bg: "var(--magenta)", fg: "#fff6f9" },
+  { n: "08", t: "The doomscroll report", d: "Your longest binges and late-night scrolls, clearly marked as guesses.", bg: "#0b0b0d", fg: "var(--lime)" },
+  { n: "09", t: "Time on Instagram", d: "At least how many minutes you spent on the app, worked out from your activity.", bg: "#ffb08a", fg: "#2a1206" },
 ];
 
 function Chapters() {
@@ -523,11 +523,11 @@ function Chapters() {
       <div className="section__head">
         <div>
           <h2 className="display section__title">
-            Eleven chapters. <span className="serif">One you.</span>
+            Twelve cards. <span className="serif">One you.</span>
           </h2>
         </div>
         <p className="section__lede">
-          A story you tap through, then download as 1080×1920 images ready for Stories. Hide names before you share, and leave out any card you like.
+          Tap through it like a Story, then save the cards as images to post. You can hide usernames and skip any card before you share.
         </p>
       </div>
       <div className="chapters">
@@ -564,20 +564,20 @@ function Honesty() {
   const cols = [
     {
       kind: "measured" as const,
-      title: "Measured",
-      body: "Straight counts of records in your export: likes, saves, comments. Every one traces back to a file and a field.",
+      title: "Counted",
+      body: "Straight from your file: likes, saves, comments. Every number comes from something Instagram gave you.",
       eg: "“4,102 likes given”",
     },
     {
       kind: "derived" as const,
-      title: "Derived",
-      body: "Calculated from timestamps with rules we publish, like grouping watch records into sessions. Always labelled as estimates.",
-      eg: "“Longest session span: 1 hr 12 min (not watch time)”",
+      title: "Estimated",
+      body: "Worked out from the times in your file, like how long you scrolled Reels. Always marked as a guess, with the method shown.",
+      eg: "“At least 5,957 min on Instagram”",
     },
     {
       kind: "playful" as const,
       title: "Playful",
-      body: "Fun labels from transparent thresholds. Entertainment, never a diagnosis. We don’t infer anything about your wellbeing.",
+      body: "Fun labels from simple rules you can read. Just for fun, never a judgement about you.",
       eg: "“You’re The Night Owl”",
     },
   ];
@@ -586,11 +586,11 @@ function Honesty() {
       <div className="section__head">
         <div>
           <h2 className="display section__title">
-            No made-up <span className="serif">screen time.</span>
+            No made-up <span className="serif">numbers.</span>
           </h2>
         </div>
         <p className="section__lede">
-          Your export doesn’t record how long you watched anything, so we never pretend it does. Missing data shows as “not in this export”, never as zero.
+          Instagram doesn’t give out your screen time, so anything about time is marked as a guess. If something isn’t in your file, we say so instead of showing zero.
         </p>
       </div>
       <div className="honesty">

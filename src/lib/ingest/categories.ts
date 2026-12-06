@@ -84,7 +84,7 @@ export const CATEGORIES: CategoryDef[] = [
   },
   {
     key: "story_interactions",
-    label: "Story interactions",
+    label: "Story reactions",
     description: "Story likes, poll votes, quiz answers, sliders and questions",
     eventType: "story_interaction",
     rootKeys: [],
@@ -96,7 +96,7 @@ export const CATEGORIES: CategoryDef[] = [
   {
     key: "searches",
     label: "Searches",
-    description: "Recent account, keyword, tag and place searches",
+    description: "Things you searched for recently",
     eventType: "search",
     rootKeys: ["searches_user", "searches_keyword", "searches_hashtag", "searches_place"],
     pathPatterns: [/recent_searches\/[a-z_]+\.json$/],
@@ -106,7 +106,7 @@ export const CATEGORIES: CategoryDef[] = [
   {
     key: "watch_videos",
     label: "Videos & Reels watched",
-    description: "Watch-history records, usually only a recent window",
+    description: "Reels and videos you watched, usually only the last few weeks",
     eventType: "watch",
     rootKeys: ["impressions_history_videos_watched", "impressions_history_reels_watched"],
     pathPatterns: [/videos_watched\.json$/, /reels_watched\.json$/],
@@ -116,7 +116,7 @@ export const CATEGORIES: CategoryDef[] = [
   {
     key: "posts_viewed",
     label: "Posts viewed",
-    description: "Posts shown to you, usually only a recent window",
+    description: "Posts you saw, usually only the last few weeks",
     eventType: "post_view",
     rootKeys: ["impressions_history_posts_viewed"],
     pathPatterns: [/posts_viewed\.json$/],

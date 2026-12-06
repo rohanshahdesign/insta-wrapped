@@ -47,5 +47,5 @@ export function Switch({ on, onChange, children }: { on: boolean; onChange: (v: 
 }
 
 export function KindBadge({ kind }: { kind: "measured" | "derived" | "playful" }) {
-  return <span className={`kind kind--${kind}`}>{kind}</span>;
+  return <span className={`kind kind--${kind}`}>{{ measured: "counted", derived: "estimated", playful: "playful" }[kind]}</span>;
 }

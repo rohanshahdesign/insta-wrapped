@@ -252,7 +252,7 @@ function Cover({ w, active, still }: CardProps) {
         <FitLine className="c-serif">developed.</FitLine>
       </motion.h1>
       <motion.p className="cover__sub" variants={rise}>
-        The likes, saves, creators and late-night rabbit holes, told through your own data.
+        Your likes, saves, favourite accounts and late-night scrolling, all from your own data.
       </motion.p>
       <div style={{ height: 34 }} />
       <Foot>Made on your device. Nothing was uploaded.</Foot>
@@ -265,7 +265,7 @@ function BigNumber({ w, active, still }: CardProps) {
     { label: "Likes", v: w.counts.likes, Icon: Heart },
     { label: "Story reactions & replies", v: w.counts.storyInteractions, Icon: StoryRing },
     { label: "Saves", v: w.counts.saves, Icon: Bookmark },
-    { label: "Comment likes", v: w.counts.commentLikes, Icon: Heart },
+    { label: "Likes on comments", v: w.counts.commentLikes, Icon: Heart },
     { label: "Comments", v: w.counts.comments, Icon: Comment },
   ];
   const max = Math.max(1, ...rows.map((r) => r.v ?? 0));
@@ -279,13 +279,13 @@ function BigNumber({ w, active, still }: CardProps) {
     >
       <Head left="01 · The big number" right={w.periodLabel} />
       <motion.div className="c-label" variants={rise} style={{ marginTop: 30, color: "#170804" }}>
-        This {w.settings.period.kind === "year" ? "year" : "period"} you made
+        This {w.settings.period.kind === "year" ? "year" : "time"} you racked up
       </motion.div>
       <motion.div className="c-display big__num" variants={rise} style={{ "--size": `${size}px` } as CSSProperties}>
         <CountUp value={w.totalInteractions} active={active} still={still} />
       </motion.div>
       <motion.div className="c-serif big__caption" variants={rise}>
-        recorded interactions.
+        likes, saves & more.
       </motion.div>
       <div className="breakdown">
         {rows.map((r, i) => (
@@ -294,7 +294,7 @@ function BigNumber({ w, active, still }: CardProps) {
               <r.Icon width={17} height={17} className="breakdown__i" />
               {r.label}
             </span>
-            {r.v === null ? <span className="na">Not in this export</span> : <span className="v">{fmt(r.v)}</span>}
+            {r.v === null ? <span className="na">Not in your file</span> : <span className="v">{fmt(r.v)}</span>}
             {r.v !== null && (
               <div className="breakdown__bar">
                 <motion.div variants={growX(i)} style={{ width: `${(r.v / max) * 100}%` }} />
@@ -303,7 +303,7 @@ function BigNumber({ w, active, still }: CardProps) {
           </motion.div>
         ))}
       </div>
-      <Foot>Counted from likes, comments, saves and story interaction records in your export.</Foot>
+      <Foot>Every like, comment, save and story reaction in your Instagram file.</Foot>
     </Shell>
   );
 }
@@ -424,23 +424,23 @@ function Year({ w, active, still }: CardProps) {
         <motion.div className="stat" variants={rise}>
           <Calendar className="stat__i" width={18} height={18} />
           <div className="stat__v">{fmt(w.activeDays)}</div>
-          <div className="stat__l">active days</div>
+          <div className="stat__l">days you were on</div>
         </motion.div>
         <motion.div className="stat" variants={rise}>
           <Flame className="stat__i" width={18} height={18} />
           <div className="stat__v">{w.longestStreak}</div>
-          <div className="stat__l">day longest streak</div>
+          <div className="stat__l">days in a row, your best streak</div>
         </motion.div>
         <motion.div className="stat" variants={rise}>
           <Users className="stat__i" width={18} height={18} />
           <div className="stat__v">{fmt(w.distinctAccounts)}</div>
-          <div className="stat__l">different accounts</div>
+          <div className="stat__l">accounts you reacted to</div>
         </motion.div>
       </div>
       <Foot>
         {partial
-          ? `${partial.label} only go back to ${formatDayKey(partial.sinceKey)} in your export, so later months look busier.`
-          : `Bars are to scale. Days are in ${w.settings.timeZone.replace(/_/g, " ")}.`}
+          ? `Your file only has ${partial.label.toLowerCase()} from ${formatDayKey(partial.sinceKey)} on, so the months after that look busier.`
+          : `Taller bar, busier month. Times shown in ${w.settings.timeZone.replace(/_/g, " ")}.`}
       </Foot>
     </Shell>
   );
@@ -498,9 +498,9 @@ function Creators({ w, active, still, name }: CardProps) {
         ))}
       </div>
       <Foot>
-        Ranked by like ×{INTERACTION_WEIGHTS.like}, save ×{INTERACTION_WEIGHTS.save}, comment ×{INTERACTION_WEIGHTS.comment}, story ×
-        {INTERACTION_WEIGHTS.story_interaction}
-        {w.dmsCounted ? `, DM ×${INTERACTION_WEIGHTS.message}` : ""}. Our weights, not Instagram’s.
+        Points: like {INTERACTION_WEIGHTS.like}, story reaction {INTERACTION_WEIGHTS.story_interaction}, save {INTERACTION_WEIGHTS.save}, comment{" "}
+        {INTERACTION_WEIGHTS.comment}
+        {w.dmsCounted ? `, message ${INTERACTION_WEIGHTS.message}` : ""}. Our own scoring, not Instagram’s.
       </Foot>
     </Shell>
   );
@@ -529,8 +529,8 @@ function Saved({ w, active, still, name }: CardProps) {
         posts for later.
       </motion.div>
       <motion.p className="saved__aside" variants={rise}>
-        That’s roughly one every {every}
-        {s.busiestMonth ? `, peaking in ${s.busiestMonth.label}` : ""}.
+        That’s about one every {every}.
+        {s.busiestMonth ? ` You saved the most in ${s.busiestMonth.label}.` : ""}
       </motion.p>
       <div className="saved__list">
         {s.topCreators.length > 0 && (
@@ -546,14 +546,14 @@ function Saved({ w, active, still, name }: CardProps) {
         ))}
         {s.oldestEver && (
           <motion.div className="mini-row" variants={rise}>
-            <span>Oldest save still kept</span>
+            <span>Your oldest save</span>
             <span>{formatDayKey(s.oldestEver.dayKey, { year: true })}</span>
           </motion.div>
         )}
       </div>
       <Foot>
-        Only posts still saved when you exported.
-        {s.identifiedShare < 0.9 ? ` ${Math.round((1 - s.identifiedShare) * 100)}% had no identifiable creator.` : ""}
+        Only counts posts you still had saved when you downloaded your data.
+        {s.identifiedShare < 0.9 ? ` ${Math.round((1 - s.identifiedShare) * 100)}% didn’t say who posted them.` : ""}
       </Foot>
     </Shell>
   );
@@ -609,7 +609,7 @@ function Personality({ w, active, still }: CardProps) {
         <b>Why</b>
         {p.evidence}
       </motion.div>
-      <Foot>Just for fun: a label from simple rules, not a psychological assessment.</Foot>
+      <Foot>Just for fun. It’s based on a few simple rules, not a real personality test.</Foot>
     </Shell>
   );
 }
@@ -721,15 +721,15 @@ function Rhythm({ w, active, still }: CardProps) {
         <motion.div className="stat" variants={rise}>
           <Moon className="stat__i" width={18} height={18} />
           <div className="stat__v">{Math.round(late * 100)}%</div>
-          <div className="stat__l">between {formatHour(w.settings.lateNightStartHour)} and {formatHour(w.settings.lateNightEndHour)}</div>
+          <div className="stat__l">late at night ({formatHour(w.settings.lateNightStartHour)} to {formatHour(w.settings.lateNightEndHour)})</div>
         </motion.div>
         <motion.div className="stat" variants={rise}>
           <ClockIcon className="stat__i" width={18} height={18} />
           <div className="stat__v">{w.weekendAvg ? (w.weekendAvg / Math.max(w.weekdayAvg, 0.01)).toFixed(1) : "0"}×</div>
-          <div className="stat__l">weekend vs weekday pace</div>
+          <div className="stat__l">weekends vs weekdays</div>
         </motion.div>
       </div>
-      <Foot>Like a wall clock: 12 at the top. Hours in {w.settings.timeZone.replace(/_/g, " ")}, from timestamped interactions.</Foot>
+      <Foot>Read it like a wall clock: 12 is at the top. Times shown in {w.settings.timeZone.replace(/_/g, " ")}.</Foot>
     </Shell>
   );
 }
@@ -770,7 +770,7 @@ function Reels({ w, active, still, name }: CardProps) {
         <CountUp value={r.events} active={active} still={still} />
       </motion.div>
       <motion.div className="c-serif" variants={rise} style={{ fontSize: 22, lineHeight: 1 }}>
-        videos & Reels in your watch history
+        Reels and videos you watched
       </motion.div>
       <motion.div className="wk__head" variants={rise}>
         <span>{monthly ? "Month by month" : "Day by day"}</span>
@@ -794,21 +794,21 @@ function Reels({ w, active, still, name }: CardProps) {
       </div>
       <div style={{ marginTop: 12 }}>
         <motion.div className="mini-row" variants={rise}>
-          <span>Peak scrolling day</span>
+          <span>Your biggest Reels day</span>
           <span>
             {r.peakDay.label} · {fmt(r.peakDay.count)}
           </span>
         </motion.div>
         {r.topAuthors[0] && (
           <motion.div className="mini-row" variants={rise}>
-            <span>Most watched</span>
+            <span>You watched the most from</span>
             <span>@{name(r.topAuthors[0].username)}</span>
           </motion.div>
         )}
       </div>
       <Foot>
-        From watch-history records in your export. Not every Reel you watched, and not unique or completed views.
-        {r.isRecentOnly ? " Not projected to the full year." : ""}
+        From the watch history in your Instagram file. It can miss some Reels, and rewatches count again.
+        {r.isRecentOnly ? " Only covers the dates above." : ""}
       </Foot>
     </Shell>
   );
@@ -868,12 +868,12 @@ function Doomscroll({ w, active, still }: CardProps) {
           <div className="doom__year-v">
             ≈ {fmt(r.projectedYearMinutes)} <small>min a year</small>
           </div>
-          <div className="doom__year-l">if every day looked like your last {days}. A projection, not a measurement.</div>
+          <div className="doom__year-l">if every day was like your last {days}. A guess, not a real count.</div>
           <div className="doom__why">
             <Info width={13} height={13} />
             <span>
-              <b>Why only {days} {days === 1 ? "day" : "days"}?</b> Instagram’s data export only included watch history from{" "}
-              {formatDayKey(r.coverageStart)} to {formatDayKey(r.coverageEnd)}. That’s Instagram’s limit, not ours.
+              <b>Why only {days} {days === 1 ? "day" : "days"}?</b> Instagram only gave us your watch history from{" "}
+              {formatDayKey(r.coverageStart)} to {formatDayKey(r.coverageEnd)}. That’s their limit, not ours.
             </span>
           </div>
         </motion.div>
@@ -885,7 +885,7 @@ function Doomscroll({ w, active, still }: CardProps) {
         <div className="doom__cell">
           <Flame className="stat__i" width={16} height={16} />
           <div className="stat__v">{formatDuration(s.longestBySpan.spanSeconds)}</div>
-          <div className="stat__l">longest non-stop</div>
+          <div className="stat__l">longest binge</div>
         </div>
         <div className="doom__cell">
           <Reel className="stat__i" width={16} height={16} />
@@ -895,7 +895,7 @@ function Doomscroll({ w, active, still }: CardProps) {
         <div className="doom__cell">
           <Moon className="stat__i" width={16} height={16} />
           <div className="stat__v">{fmt(s.afterMidnight)}</div>
-          <div className="stat__l">late-night sessions</div>
+          <div className="stat__l">late-night scrolls</div>
         </div>
         <div className="doom__cell">
           <ClockIcon className="stat__i" width={16} height={16} />
@@ -907,7 +907,7 @@ function Doomscroll({ w, active, still }: CardProps) {
         </div>
       </motion.div>
       <Foot>
-        Estimated from gaps between Reels. Doomscroll = ≥{DOOMSCROLL_RULE.minEvents} Reels or ≥{DOOMSCROLL_RULE.minSpanMinutes} min in one go.
+        A guess based on when each Reel started. Doomscroll = {DOOMSCROLL_RULE.minEvents}+ Reels or {DOOMSCROLL_RULE.minSpanMinutes}+ min without a break.
       </Foot>
     </Shell>
   );
@@ -965,7 +965,7 @@ function AppTime({ w, active, still }: CardProps) {
             : " Scrolling without tapping leaves no trace, so your real number is higher."}
         </span>
       </motion.div>
-      <Foot>Sessions split at quiet gaps over {APP_TIME_RULE.gapMinutes} min.</Foot>
+      <Foot>A new session starts after {APP_TIME_RULE.gapMinutes} quiet minutes.</Foot>
     </Shell>
   );
 }
@@ -982,13 +982,13 @@ function Memories({ w, active, still, name }: CardProps) {
   const items: { when: string; what: string }[] = [];
   const say = (m: NonNullable<WrappedData["first"]>) =>
     m.username ? `${VERB[m.eventType] ?? "Activity with"} @${name(m.username)}` : (VERB[m.eventType] ?? "Your first recorded activity").replace(/ (from|by|on a post by)$/, "");
-  if (w.first) items.push({ when: `First recorded · ${w.first.label}`, what: say(w.first) });
+  if (w.first) items.push({ when: `First thing you did · ${w.first.label}`, what: say(w.first) });
   if (w.follows?.firstInPeriod?.username)
     items.push({ when: `First follow · ${w.follows.firstInPeriod.label.split(" · ")[0]}`, what: `You followed @${name(w.follows.firstInPeriod.username)}` });
-  if (w.peaks.day) items.push({ when: `Biggest day · ${w.peaks.day.label}`, what: `${fmt(w.peaks.day.count)} interactions in a single day` });
+  if (w.peaks.day) items.push({ when: `Biggest day · ${w.peaks.day.label}`, what: `${fmt(w.peaks.day.count)} likes, saves and comments in one day` });
   if (w.saved?.oldestEver)
     items.push({ when: `Oldest save · ${formatDayKey(w.saved.oldestEver.dayKey, { year: true })}`, what: "Still sitting in your collection" });
-  if (w.last) items.push({ when: `Last recorded · ${w.last.label}`, what: say(w.last) });
+  if (w.last) items.push({ when: `Latest thing you did · ${w.last.label}`, what: say(w.last) });
   return (
     <Shell className="card--memories" active={active} still={still}>
       <Head left="10 · Digital memories" right={w.periodLabel} />
@@ -1005,7 +1005,7 @@ function Memories({ w, active, still, name }: CardProps) {
           </motion.div>
         ))}
       </div>
-      <Foot>First and last records within the selected period, in your timezone.</Foot>
+      <Foot>Your first and latest activity in {w.periodLabel}, in your time zone.</Foot>
     </Shell>
   );
 }
@@ -1035,11 +1035,11 @@ function Summary({ w, active, still, name }: CardProps) {
   if (w.counts.saves !== null) rows.push(["Saves", fmt(w.counts.saves), Bookmark]);
   if (w.counts.storyInteractions !== null) rows.push(["Story reactions", fmt(w.counts.storyInteractions), StoryRing]);
   if (w.topCreators[0]) rows.push(["Top creator", `@${name(w.topCreators[0].username)}`, Users]);
-  if (w.peaks.month) rows.push(["Loudest month", w.peaks.month.label, Calendar]);
+  if (w.peaks.month) rows.push(["Busiest month", w.peaks.month.label, Calendar]);
   if (w.peaks.hour !== null) rows.push(["Peak hour", formatHour(w.peaks.hour), ClockIcon]);
   if (w.appTime && w.appTime.sessions >= APP_TIME_RULE.minSessions)
     rows.push(["Time on Instagram", `${fmt(Math.round(w.appTime.seconds / 60))}+ min`, ClockIcon]);
-  if (w.reels && w.reels.events >= 20) rows.push([w.reels.isRecentOnly ? "Recent Reels" : "Reels records", fmt(w.reels.events), Reel]);
+  if (w.reels && w.reels.events >= 20) rows.push([w.reels.isRecentOnly ? "Recent Reels" : "Reels watched", fmt(w.reels.events), Reel]);
   rows.push(["Personality", w.personality.primary.name.replace(/^The /, ""), Sparkle]);
   return (
     <Shell
@@ -1060,7 +1060,7 @@ function Summary({ w, active, still, name }: CardProps) {
         </div>
         <div className="receipt__meta">
           <span>{w.settings.timeZone.split("/").pop()?.replace(/_/g, " ")}</span>
-          <span>{fmt(w.activeDays)} active days</span>
+          <span>{fmt(w.activeDays)} days on the app</span>
         </div>
         <div className="receipt__rule" />
         {rows.map(([k, v, Icon]) => (
@@ -1075,7 +1075,7 @@ function Summary({ w, active, still, name }: CardProps) {
         ))}
         <div className="receipt__rule" />
         <div className="receipt__total">
-          <span>TOTAL INTERACTIONS</span>
+          <span>TOTAL ACTIVITY</span>
           <span className="v">{fmt(w.totalInteractions)}</span>
         </div>
         <Barcode seed={`${w.totalInteractions}-${w.periodLabel}`} />

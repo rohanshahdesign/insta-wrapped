@@ -49,34 +49,34 @@ export function selectCards(w: WrappedData): {
 } {
   const enough = w.totalInteractions >= CARD_THRESHOLDS.minInteractionsForRecap;
   const reasons: Partial<Record<CardId, string | null>> = {
-    "big-number": enough ? null : "Fewer than 10 interactions were recorded in this period.",
-    year: enough ? null : "Not enough timestamped activity to chart.",
+    "big-number": enough ? null : "Fewer than 10 likes, saves or comments in this period.",
+    year: enough ? null : "Not enough activity to chart.",
     creators: w.topCreators.length
       ? null
-      : "Not enough interactions with identifiable accounts to make a fair ranking.",
+      : "Not enough likes, saves or comments on specific accounts to rank them.",
     saved: !w.available.saved
-      ? "Saved posts weren’t included in this export."
+      ? "Your file doesn’t include saved posts."
       : (w.saved?.count ?? 0) < CARD_THRESHOLDS.minSavesForSavedCard
         ? "Fewer than 5 saves in this period."
         : null,
     personality: enough ? null : "Not enough activity to pick an archetype.",
-    rhythm: enough && w.peaks.hour !== null ? null : "Not enough timestamped activity.",
+    rhythm: enough && w.peaks.hour !== null ? null : "Not enough activity.",
     reels: !w.available.watch_videos
-      ? "No Reels/video watch history was found in this export."
+      ? "Your file has no Reels watch history."
       : !w.reels || w.reels.events < CARD_THRESHOLDS.minWatchEventsForReels
-        ? "Watch history has too few records in this period to show patterns."
+        ? "Not enough Reels watched in this period."
         : null,
     doomscroll:
       !w.reels || w.reels.events < CARD_THRESHOLDS.minWatchEventsForReels
-        ? "Needs watch history with enough timestamped records."
+        ? "Needs more Reels watch history."
         : (w.reels.sessions?.count ?? 0) < CARD_THRESHOLDS.minSessionsForDoomscroll
-          ? "Too few viewing sessions detected."
+          ? "Not enough Reels scrolling to look at."
           : null,
     "app-time":
       !w.appTime || w.appTime.sessions < APP_TIME_RULE.minSessions
-        ? "Too few timestamped sessions to estimate time on Instagram."
+        ? "Not enough activity to estimate your time on Instagram."
         : null,
-    memories: w.first ? null : "No timestamped interactions in this period.",
+    memories: w.first ? null : "No activity in this period.",
   };
   const shown: CardMeta[] = [];
   const hidden: (CardMeta & { reason: string })[] = [];

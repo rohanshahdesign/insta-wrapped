@@ -705,62 +705,62 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
       value: v,
       display: v === null ? na : v.toLocaleString(),
       sourceCategories: [cat],
-      calculation: `Count of ${label.toLowerCase()} records with a valid timestamp in the selected period, after removing exact duplicates.`,
+      calculation: `How many ${label.toLowerCase()} are in your file for this period, with exact repeats removed.`,
       coverageNote: caveat,
       kind: "measured",
       confidence: "high",
     });
 
-  countMetric("likes_given", "Likes given", counts.likes, "likes_posts", "Depends on export coverage; posts deleted by their owners may be missing.");
-  countMetric("comment_likes", "Comments liked", counts.commentLikes, "likes_comments", "Depends on export coverage.");
-  countMetric("comments_made", "Comments made", counts.comments, "comments", "Deleted or unavailable comments may be absent.");
-  countMetric("saves", "Posts saved", counts.saves, "saved", "Only items still saved at export time are included; the creator may not be identifiable.");
-  countMetric("story_interactions", "Story interactions", counts.storyInteractions, "story_interactions", "Includes story likes, polls, quizzes, sliders and questions where present.");
-  countMetric("new_follows", "Accounts followed", counts.newFollows, "following", "Only accounts you still follow at export time. Unfollowed accounts don’t appear.");
-  countMetric("watch_events", "Video/Reel watch records", counts.watchEvents, "watch_videos", "Not necessarily unique Reels or completed views; history usually covers only a recent window.");
+  countMetric("likes_given", "Likes given", counts.likes, "likes_posts", "Posts that were deleted later may be missing.");
+  countMetric("comment_likes", "Comments liked", counts.commentLikes, "likes_comments", "");
+  countMetric("comments_made", "Comments made", counts.comments, "comments", "Comments that were deleted may be missing.");
+  countMetric("saves", "Posts saved", counts.saves, "saved", "Only posts you still had saved when you downloaded your data. Some don’t say who posted them.");
+  countMetric("story_interactions", "Story reactions", counts.storyInteractions, "story_interactions", "Includes story likes, poll votes, quiz answers, sliders and questions.");
+  countMetric("new_follows", "Accounts followed", counts.newFollows, "following", "Only accounts you still follow. Ones you unfollowed don’t show up.");
+  countMetric("watch_events", "Reels and videos watched", counts.watchEvents, "watch_videos", "Rewatches count again, and it doesn’t know if you watched to the end. Usually only covers the last few weeks.");
   add({
     key: "total_interactions",
-    label: "Total recorded interactions",
+    label: "Everything you did",
     value: totalInteractions,
     display: totalInteractions.toLocaleString(),
     sourceCategories: INTERACTION_CATEGORIES.filter((c) => available[c]),
-    calculation: "Likes + comment likes + comments + saves + story interactions in the period. Watch history, follows and searches are not counted as interactions.",
-    coverageNote: "Missing categories contribute nothing; that is not the same as zero activity.",
+    calculation: "Likes, likes on comments, comments, saves and story reactions added together. Watching Reels, following and searching aren’t included.",
+    coverageNote: "If Instagram left something out of your file, it adds nothing here. That doesn’t mean you never did it.",
     kind: "measured",
     confidence: "high",
   });
   if (peakMonth)
     add({
       key: "most_active_month",
-      label: "Most active month",
+      label: "Busiest month",
       value: peakMonth.key,
       display: peakMonth.label,
       sourceCategories: INTERACTION_CATEGORIES,
-      calculation: "Calendar month (in your chosen timezone) with the most recorded interactions.",
-      coverageNote: "Depends on which interaction types are in the export.",
+      calculation: "The month with the most likes, comments, saves and story reactions.",
+      coverageNote: "Can lean late in the year if your file only has recent story reactions.",
       kind: "measured",
       confidence: "high",
     });
   if (hourIdx >= 0)
     add({
       key: "peak_hour",
-      label: "Peak activity hour",
+      label: "Peak hour",
       value: hourIdx,
       display: formatHour(hourIdx),
       sourceCategories: INTERACTION_CATEGORIES,
-      calculation: `Hour of day with the most recorded interactions, in ${settings.timeZone}.`,
-      coverageNote: "Change the timezone in settings if this looks shifted.",
+      calculation: `The hour of the day when you did the most, in ${settings.timeZone} time.`,
+      coverageNote: "If this looks a few hours off, change the time zone in settings.",
       kind: "measured",
       confidence: "high",
     });
   if (wdIdx >= 0)
     add({
       key: "peak_weekday",
-      label: "Most active day of the week",
+      label: "Busiest day of the week",
       value: wdIdx,
       display: WEEKDAYS_LONG[wdIdx],
       sourceCategories: INTERACTION_CATEGORIES,
-      calculation: `Day of week with the most recorded interactions, in ${settings.timeZone}.`,
+      calculation: `The day of the week when you did the most, in ${settings.timeZone} time.`,
       coverageNote: "",
       kind: "measured",
       confidence: "high",
@@ -768,22 +768,22 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
   if (lateNightShare !== null)
     add({
       key: "late_night_share",
-      label: "Late-night share",
+      label: "Late-night activity",
       value: lateNightShare,
       display: `${Math.round(lateNightShare * 100)}%`,
       sourceCategories: INTERACTION_CATEGORIES,
-      calculation: `Interactions between ${lateLabel} divided by all interactions in the period.`,
-      coverageNote: "Depends on timezone and coverage.",
+      calculation: `The share of your activity that happened between ${lateLabel}.`,
+      coverageNote: "Depends on your time zone setting.",
       kind: "derived",
       confidence: "medium",
     });
   add({
     key: "longest_streak",
-    label: "Longest daily streak",
+    label: "Longest streak",
     value: longestStreak,
     display: `${longestStreak} days`,
     sourceCategories: INTERACTION_CATEGORIES,
-    calculation: "Most consecutive calendar days with at least one recorded interaction.",
+    calculation: "The most days in a row where you did at least one thing.",
     coverageNote: "",
     kind: "derived",
     confidence: "high",
@@ -795,32 +795,32 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
       value: topCreators[0].username,
       display: `@${topCreators[0].username}`,
       sourceCategories: ["likes_posts", "comments", "saved", "story_interactions"],
-      calculation: `Score = like × ${INTERACTION_WEIGHTS.like} + comment × ${INTERACTION_WEIGHTS.comment} + save × ${INTERACTION_WEIGHTS.save} + story interaction × ${INTERACTION_WEIGHTS.story_interaction}. Weights are product choices, not Instagram’s. Records without an identifiable account are excluded.`,
-      coverageNote: "Usernames may be historical and may no longer resolve.",
+      calculation: `Each account gets points: ${INTERACTION_WEIGHTS.like} per like, ${INTERACTION_WEIGHTS.story_interaction} per story reaction, ${INTERACTION_WEIGHTS.save} per save, ${INTERACTION_WEIGHTS.comment} per comment${settings.includeDms && parsed.dms ? `, ${INTERACTION_WEIGHTS.message} per message` : ""}. Most points wins. Our own scoring, not Instagram’s.`,
+      coverageNote: "Some usernames may have changed since.",
       kind: "derived",
       confidence: "medium",
     });
   add({
     key: "distinct_accounts",
-    label: "Different accounts interacted with",
+    label: "Accounts you reacted to",
     value: distinct.size,
     display: distinct.size.toLocaleString(),
     sourceCategories: INTERACTION_CATEGORIES,
-    calculation: "Unique account usernames attached to interaction records in the period.",
-    coverageNote: "Records without account metadata are not counted.",
+    calculation: "How many different accounts you liked, commented on, saved from or reacted to.",
+    coverageNote: "Some items in your file don’t say who posted them, so they aren’t counted.",
     kind: "measured",
     confidence: "medium",
   });
   if (reels) {
     add({
       key: "watch_coverage",
-      label: "Watch-history coverage",
+      label: "Dates your Reels history covers",
       value: reels.coverageDays,
       display: `${formatDayKey(reels.coverageStart, { year: true })} to ${formatDayKey(reels.coverageEnd, { year: true })}`,
       sourceCategories: ["watch_videos"],
-      calculation: "First and last watch-history record within the selected period.",
+      calculation: "The first and last Reel in your watch history for this period.",
       coverageNote: reels.isRecentOnly
-        ? "Instagram only included a recent window of watch history, so Reels cards describe that window. They are not extrapolated to the full period."
+        ? "Instagram only gave us a few recent weeks of Reels, so the Reels cards are about those weeks only."
         : "",
       kind: "measured",
       confidence: "high",
@@ -828,57 +828,57 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
     if (reels.sessions) {
       add({
         key: "session_count",
-        label: "Detected viewing sessions",
+        label: "Reels scrolls",
         value: reels.sessions.count,
         display: reels.sessions.count.toLocaleString(),
         sourceCategories: ["watch_videos"],
-        calculation: `Watch records sorted by time; a new session starts when the gap to the previous record exceeds ${settings.sessionGapMinutes} min (rule ${SESSION_RULE_VERSION}).`,
-        coverageNote: "A derived estimate, not Instagram’s own idea of a session.",
+        calculation: `Reels lined up by time. When more than ${settings.sessionGapMinutes} min pass between two Reels, a new scroll starts.`,
+        coverageNote: "Our own way of grouping them. Instagram doesn’t say when you opened or closed the app.",
         kind: "derived",
         confidence: "medium",
       });
       add({
         key: "longest_session_span",
-        label: "Longest session span",
+        label: "Longest binge",
         value: reels.sessions.longestBySpan.spanSeconds,
         display: formatDuration(reels.sessions.longestBySpan.spanSeconds),
         sourceCategories: ["watch_videos"],
-        calculation: "Time between the first and last watch record in the longest detected session.",
-        coverageNote: "Session span is NOT watch time or screen time: it includes gaps between records and can’t tell whether you were actually watching.",
+        calculation: "Time from the first to the last Reel in your longest scroll.",
+        coverageNote: "It can’t tell if you put your phone down in between, so treat it as a rough guess.",
         kind: "derived",
         confidence: "low",
       });
       add({
         key: "estimated_watch_time",
-        label: "Estimated Reels time",
+        label: "Time on Reels (estimate)",
         value: reels.estimatedSeconds,
         display: formatDuration(reels.estimatedSeconds),
         sourceCategories: ["watch_videos"],
-        calculation: `Sum over detected sessions of (last record − first record) plus one typical gap per session (capped at ${WATCH_TIME_RULE.maxTailSeconds}s; ${WATCH_TIME_RULE.singleRecordSeconds}s for single-record sessions).`,
-        coverageNote: "Only covers the watch history Instagram exported. Instagram does not export screen time, so this is an estimate from timestamps.",
+        calculation: `For each scroll, the time from the first to the last Reel, plus a little extra for the last one (up to ${WATCH_TIME_RULE.maxTailSeconds} seconds). All scrolls added up.`,
+        coverageNote: "Only covers the dates in your watch history. Instagram doesn’t share real screen time, so this is a guess.",
         kind: "derived",
         confidence: "low",
       });
       if (reels.projectedYearMinutes !== null)
         add({
           key: "projected_year_minutes",
-          label: "Yearly Reels time, if every day matched",
+          label: "Reels time for a whole year (guess)",
           value: reels.projectedYearMinutes,
           display: `${reels.projectedYearMinutes.toLocaleString()} min`,
           sourceCategories: ["watch_videos"],
-          calculation: `Estimated Reels time ÷ ${reels.coverageDays} days of watch history × 365.`,
-          coverageNote: "Instagram’s export only included a recent window of watch history, so this is a projection from that window, not a measurement of the year.",
+          calculation: `Your Reels time divided by ${reels.coverageDays} days, times 365.`,
+          coverageNote: "Instagram only gave us a few recent weeks, so this assumes every day of the year looked like those weeks.",
           kind: "playful",
           confidence: "low",
         });
       add({
         key: "doomscroll_sessions",
-        label: "Doomscroll sessions",
+        label: "Doomscrolls",
         value: reels.sessions.doomscrolls,
         display: reels.sessions.doomscrolls.toLocaleString(),
         sourceCategories: ["watch_videos"],
-        calculation: `Detected sessions with ≥ ${DOOMSCROLL_RULE.minEvents} watch records, or a span ≥ ${DOOMSCROLL_RULE.minSpanMinutes} min with ≥ ${DOOMSCROLL_RULE.minEventsForSpanRule} records.`,
-        coverageNote: "A playful product heuristic, not a clinical definition.",
+        calculation: `Scrolls with ${DOOMSCROLL_RULE.minEvents} or more Reels, or ${DOOMSCROLL_RULE.minSpanMinutes}+ minutes with at least ${DOOMSCROLL_RULE.minEventsForSpanRule} Reels.`,
+        coverageNote: "Just for fun. Not a medical term.",
         kind: "playful",
         confidence: "low",
       });
@@ -891,7 +891,7 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
     display: personality.primary.name,
     sourceCategories: INTERACTION_CATEGORIES,
     calculation: personality.primary.rule,
-    coverageNote: "For fun only. Not a psychological assessment.",
+    coverageNote: "Just for fun. Not a real personality test.",
     kind: "playful",
     confidence: "low",
   });
@@ -903,8 +903,8 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
       value: appTime.seconds,
       display: formatDuration(appTime.seconds),
       sourceCategories: [...new Set(rows.map((r) => r.e.category))],
-      calculation: `Every timestamped record (likes, comments, saves, story reactions, searches, follows, posts, watch and view history) grouped into sessions split at gaps over ${APP_TIME_RULE.gapMinutes} min. Each session counts from first to last record plus one typical gap (capped at ${APP_TIME_RULE.maxTailSeconds}s; ${APP_TIME_RULE.singleRecordSeconds}s for single-record sessions).`,
-      coverageNote: "Instagram does not export screen time. Scrolling without tapping anything leaves no record outside the recent watch window, so this is a floor, not your real total.",
+      calculation: `Everything in your file that has a time (likes, comments, saves, story reactions, searches, follows, posts and Reels) lined up in order. After ${APP_TIME_RULE.gapMinutes} quiet minutes a new session starts. Each session counts from its first to its last action, plus up to ${APP_TIME_RULE.maxTailSeconds} seconds.`,
+      coverageNote: "Instagram doesn’t share real screen time. Scrolling without tapping anything leaves no trace (except in recent Reels history), so your real time is higher.",
       kind: "derived",
       confidence: "low",
     });

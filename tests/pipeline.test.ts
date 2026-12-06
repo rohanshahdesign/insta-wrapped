@@ -66,7 +66,7 @@ describe("end-to-end pipeline on the sample export", async () => {
     expect(w.reels!.isRecentOnly).toBe(true);
     expect(w.reels!.coverageDays).toBeLessThanOrEqual(46);
     const span = w.metrics.find((m) => m.key === "longest_session_span")!;
-    expect(span.coverageNote).toMatch(/NOT watch time/);
+    expect(span.coverageNote).toMatch(/rough guess/);
     expect(w.reels!.sessions!.count).toBeGreaterThan(10);
   });
 
