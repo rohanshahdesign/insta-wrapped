@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/config/site";
 /**
  * Image export (pipeline step 12). Cards are rendered in the DOM at 360×640
  * and rasterised at 3× → 1080×1920, the native Stories size. Runs locally.
@@ -41,7 +42,7 @@ export async function shareOrDownload(blob: Blob, filename: string): Promise<"sh
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.canShare?.({ files: [file] })) {
     try {
-      await nav.share({ files: [file], title: "My Instagram Wrapped" });
+      await nav.share({ files: [file], title: "My Instagram Wrapped", text: `Make yours at ${SITE_URL}` });
       return "shared";
     } catch (e) {
       if ((e as Error).name === "AbortError") return "shared";

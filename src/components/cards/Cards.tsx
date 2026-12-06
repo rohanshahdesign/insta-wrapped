@@ -7,6 +7,7 @@ import type { CardId } from "@/lib/story/cards";
 import { INTERACTION_WEIGHTS, DOOMSCROLL_RULE } from "@/lib/config/rules";
 import { MONTHS_SHORT, formatDayKey, formatDuration, formatHour } from "@/lib/analysis/time";
 import { Bookmark, Calendar, Clock as ClockIcon, Comment, Flame, Heart, Moon, Reel, StoryRing, Sparkle, Users } from "../icons";
+import { SITE_HOST } from "@/lib/config/site";
 import "./cards.css";
 
 export interface CardProps {
@@ -95,7 +96,7 @@ function Foot({ children }: { children?: ReactNode }) {
       <p>{children}</p>
       <span className="card__mark">
         <i />
-        Wrapped
+        {SITE_HOST}
       </span>
     </motion.div>
   );

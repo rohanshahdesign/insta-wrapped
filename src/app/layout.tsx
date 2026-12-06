@@ -3,8 +3,10 @@ import "@fontsource-variable/funnel-display/index.css";
 import "@fontsource-variable/funnel-sans/index.css";
 import "@fontsource-variable/geist-mono/index.css";
 import "./globals.css";
+import { SITE_URL } from "@/lib/config/site";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Insta Wrapped — Your Instagram year, developed",
   description:
     "Turn your Instagram data export into a beautiful, shareable recap. Processed entirely in your browser — nothing is uploaded.",
