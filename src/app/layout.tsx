@@ -3,6 +3,7 @@ import "@fontsource-variable/funnel-display/index.css";
 import "@fontsource-variable/funnel-sans/index.css";
 import "@fontsource-variable/geist-mono/index.css";
 import "./globals.css";
+import { Analytics } from "@vercel/analytics/next";
 import { SITE_URL } from "@/lib/config/site";
 
 export const metadata: Metadata = {
@@ -23,7 +24,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* Anonymous, cookieless page views. Never sees the export: that stays in the browser. */}
+        <Analytics />
+      </body>
     </html>
   );
 }

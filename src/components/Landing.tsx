@@ -632,7 +632,7 @@ function Footer() {
       </div>
       <div className="footer__row">
         <span>Not affiliated with, endorsed by or connected to Instagram or Meta.</span>
-        <span>Runs entirely in your browser · No cookies · No analytics on your data</span>
+        <span>Runs entirely in your browser · No cookies · Only anonymous visitor counts, never your data</span>
       </div>
     </footer>
   );
