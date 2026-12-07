@@ -95,7 +95,7 @@ export function App() {
         lateNightStartHour: DEFAULT_LATE_NIGHT.startHour,
         lateNightEndHour: DEFAULT_LATE_NIGHT.endHour,
         ownUsername: result.ownerGuess,
-        includeDms: false,
+        includeDms: result.stats.messagesPresent,
       });
       setStage("coverage");
       window.scrollTo({ top: 0 });

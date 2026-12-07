@@ -84,4 +84,4 @@ export const RECOMMENDED_CATEGORIES = [
   "Ads information (videos watched, posts viewed)",
 ];
 
-export const NOT_NEEDED = "Messages. We don’t need them, so feel free to leave them out.";
+export const NOT_NEEDED = "Messages. Include them to see who you chat with most. We only count them, we never read them.";

@@ -174,7 +174,7 @@ export function ExportWalkthrough() {
           <Lock width={18} height={18} />
           <p>
             Your screenshots here have names, emails and photos hidden. Your own export stays on your device too: we read it in your
-            browser and never upload it. {NOT_NEEDED}
+            browser and never upload it. Optional: {NOT_NEEDED}
           </p>
         </div>
         <TrackClick event="cta_clicked" props={{ cta: "i_have_my_zip", location: "export_page" }}>

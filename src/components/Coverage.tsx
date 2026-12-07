@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { AnalysisSettings, ParsedExport, PeriodSelection } from "@/lib/types";
 import { availableYears } from "@/lib/analysis/wrapped";
 import { formatDayKey, formatHour, listTimeZones, makeLocalizer } from "@/lib/analysis/time";
@@ -37,21 +37,33 @@ export function Coverage({
   const [customStart, setCustomStart] = useState(first ?? "");
   const [customEnd, setCustomEnd] = useState(last ?? "");
   const [dmState, setDmState] = useState<{ busy: boolean; done: number; total: number; error?: string }>({ busy: false, done: 0, total: 0 });
+  const loadChats = async () => {
+    setDmState({ busy: true, done: 0, total: 0 });
+    try {
+      await onLoadDms((done, total) => setDmState({ busy: true, done, total }));
+      setDmState({ busy: false, done: 0, total: 0 });
+      return true;
+    } catch {
+      setDmState({ busy: false, done: 0, total: 0, error: "Couldn’t read the chats in your file." });
+      return false;
+    }
+  };
   const toggleDms = async (on: boolean) => {
     track("setting_changed", { setting: "count_dms", value: on ? "on" : "off" });
     if (!on) return onChange({ ...settings, includeDms: false });
-    if (!parsed.dms) {
-      setDmState({ busy: true, done: 0, total: 0 });
-      try {
-        await onLoadDms((done, total) => setDmState({ busy: true, done, total }));
-        setDmState({ busy: false, done: 0, total: 0 });
-      } catch {
-        setDmState({ busy: false, done: 0, total: 0, error: "Couldn’t read the chats in your file." });
-        return;
-      }
-    }
+    if (!parsed.dms && !(await loadChats())) return;
     onChange({ ...settings, includeDms: true });
   };
+  // Chats are counted by default: start as soon as this screen opens.
+  const autoLoaded = useRef(false);
+  useEffect(() => {
+    if (autoLoaded.current || !settings.includeDms || parsed.dms) return;
+    autoLoaded.current = true;
+    void loadChats().then((ok) => {
+      if (!ok) onChange({ ...settings, includeDms: false });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const found = parsed.coverage.filter((c) => c.found);
   const missing = parsed.coverage.filter((c) => !c.found);
@@ -302,7 +314,7 @@ export function Coverage({
                       : dmState.error ??
                         (settings.includeDms && parsed.dms
                           ? `${parsed.dms.length.toLocaleString("en-US")} messages counted from one-on-one chats. They show on the Private tab of your inner circle. We keep counts and dates, never the words.`
-                          : "Adds a Private tab to your inner circle: who you chat with most. Off unless you turn it on. We only count messages, we never read or keep what was said.")}
+                          : "Adds a Private tab to your inner circle: who you chat with most. We only count messages, we never read or keep what was said.")}
                   </span>
                 </div>
               )}
@@ -385,8 +397,14 @@ export function Coverage({
               <>Custom range selected.</>
             )}
           </span>
-          <button className="btn btn--lime" onClick={onGenerate}>
-            Unwrap my {p.kind === "year" ? p.year : "story"} <Arrow />
+          <button className="btn btn--lime" onClick={onGenerate} disabled={dmState.busy}>
+            {dmState.busy ? (
+              "Counting chats…"
+            ) : (
+              <>
+                Unwrap my {p.kind === "year" ? p.year : "story"} <Arrow />
+              </>
+            )}
           </button>
         </motion.div>
       </div>

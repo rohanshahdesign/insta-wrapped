@@ -206,7 +206,7 @@ export function buildSampleExport(opts: SampleOptions = {}): Record<string, unkn
     participants: [{ name: "Friend" }],
     messages: [{ sender_name: "Friend", timestamp_ms: exportedAt * 1000, content: "PRIVATE: must never be parsed" }],
   };
-  // 1:1 chats (only opened when the user opts in to counting DMs).
+  // 1:1 chats (counted unless the user turns chat counting off).
   const yearStart = Date.UTC(year, 0, 1);
   const span = exportedAt * 1000 - yearStart;
   const chats = [

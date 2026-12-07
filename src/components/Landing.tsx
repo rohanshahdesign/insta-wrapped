@@ -133,7 +133,7 @@ function Hero({ onDemo }: { onDemo: () => void }) {
           <span className="pill">
             <Lock width={13} height={13} /> No login needed
           </span>
-          <span className="pill">Messages stay closed</span>
+          <span className="pill">Chats never read</span>
           <span className="pill">Nothing stored</span>
         </motion.div>
       </motion.div>
@@ -407,7 +407,7 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
             </div>
             <div className="assure">
               <strong>Chats stay private</strong>
-              We don’t open your chats unless you ask us to count them, and we never read what was said.
+              We only count how many messages you swapped with each person. We never read or keep what was said, and you can switch it off.
             </div>
             <div className="assure">
               <strong>Gone when you leave</strong>
@@ -519,7 +519,7 @@ function Guide() {
             </span>
           ))}
         </div>
-        <p style={{ margin: "12px 0 0", fontSize: 13, color: "var(--cream-3)" }}>Not needed: {NOT_NEEDED}</p>
+        <p style={{ margin: "12px 0 0", fontSize: 13, color: "var(--cream-3)" }}>Optional: {NOT_NEEDED}</p>
       </div>
     </div>
   );
