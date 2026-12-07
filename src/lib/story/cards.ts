@@ -32,7 +32,7 @@ const ALL: CardMeta[] = [
   { id: "cover", chapter: "Intro", title: "Cover", showsAccounts: false },
   { id: "big-number", chapter: "01", title: "The big number", showsAccounts: false },
   { id: "year", chapter: "02", title: "Your year in activity", showsAccounts: false },
-  { id: "creators", chapter: "03", title: "Top creators", showsAccounts: true },
+  { id: "creators", chapter: "03", title: "Inner circle", showsAccounts: true },
   { id: "saved", chapter: "04", title: "Saved-content era", showsAccounts: true },
   { id: "personality", chapter: "05", title: "Your personality", showsAccounts: false },
   { id: "rhythm", chapter: "06", title: "Peak hour", showsAccounts: false },
@@ -51,7 +51,7 @@ export function selectCards(w: WrappedData): {
   const reasons: Partial<Record<CardId, string | null>> = {
     "big-number": enough ? null : "Fewer than 10 likes, saves or comments in this period.",
     year: enough ? null : "Not enough activity to chart.",
-    creators: w.topCreators.length
+    creators: w.topCreators.length || w.chats?.people.length
       ? null
       : "Not enough likes, saves or comments on specific accounts to rank them.",
     saved: !w.available.saved

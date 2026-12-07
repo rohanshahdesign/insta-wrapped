@@ -209,16 +209,27 @@ export function buildSampleExport(opts: SampleOptions = {}): Record<string, unkn
   // 1:1 chats (only opened when the user opts in to counting DMs).
   const yearStart = Date.UTC(year, 0, 1);
   const span = exportedAt * 1000 - yearStart;
-  for (const [username, n] of [["kiko.draws", 900], ["midnight.ramen", 240]] as const) {
-    files[`your_instagram_activity/messages/inbox/${username}_${n}0001/message_1.json`] = {
-      participants: [{ name: username }, { name: "You" }],
-      messages: Array.from({ length: n }, (_, i) => ({
-        sender_name: i % 2 ? "You" : username,
-        timestamp_ms: Math.round(yearStart + (span * (n - i)) / (n + 1) + ((i * 7919) % 3600) * 1000),
-        content: "(sample message)",
-      })),
+  const chats = [
+    ["kikodraws", "Kiko", 900, 0.6],
+    ["midnightramen", "Ramen Club", 240, 0.3],
+    ["tara", "Tara M", 520, 0.45],
+    ["dev", "Dev", 310, 0.5],
+    ["mum", "Mum", 160, 0.35],
+    ["sam", "Sam", 70, 0.55],
+  ] as const;
+  chats.forEach(([folder, name, n, mine], t) => {
+    files[`your_instagram_activity/messages/inbox/${folder}_${t + 1}0001/message_1.json`] = {
+      participants: [{ name }, { name: "You" }],
+      messages: Array.from({ length: n }, (_, i) => {
+        const fromMe = ((i * 37 + t * 11) % 100) / 100 < mine;
+        return {
+          sender_name: fromMe ? "You" : name,
+          timestamp_ms: Math.round(yearStart + (span * (n - i)) / (n + 1) + ((i * 7919) % 3600) * 1000),
+          ...(i % 7 === 3 ? { share: { link: "https://www.instagram.com/reel/sample/" } } : { content: "(sample message)" }),
+        };
+      }),
     };
-  }
+  });
   files["personal_information/personal_information/personal_information.json"] = {
     profile_user: [{ string_map_data: { Email: { value: "someone@example.com" } } }],
   };

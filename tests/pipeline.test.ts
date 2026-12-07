@@ -22,7 +22,7 @@ describe("end-to-end pipeline on the sample export", async () => {
 
   it("never opens messages or personal information", () => {
     expect(parsed.stats.messagesPresent).toBe(true);
-    expect(parsed.stats.skippedSensitiveFiles).toBe(4);
+    expect(parsed.stats.skippedSensitiveFiles).toBe(8);
     expect(parsed.events.some((e) => e.sourceFile.includes("messages"))).toBe(false);
     expect(JSON.stringify(parsed)).not.toContain("PRIVATE");
     expect(JSON.stringify(parsed)).not.toContain("someone@example.com");
@@ -145,10 +145,18 @@ describe("own account, DMs, coverage skew and watch time", async () => {
     expect(dms.length).toBeGreaterThan(1000);
     expect(JSON.stringify(dms)).not.toContain("sample message");
     const withDms = { ...parsed, dms };
-    expect(buildWrapped(withDms, settings()).topCreators.every((c) => c.messages === 0)).toBe(true);
+    expect(JSON.stringify(dms)).not.toContain("instagram.com/reel");
+    expect(buildWrapped(withDms, settings()).chats).toBeNull();
     const w = buildWrapped(withDms, settings({ includeDms: true }));
     expect(w.dmsCounted).toBe(true);
-    expect(w.topCreators.find((c) => c.username === "kiko.draws")!.messages).toBeGreaterThan(0);
+    const chats = w.chats!;
+    expect(chats.people[0].name).toBe("Kiko");
+    expect(chats.people.map((p) => p.name)).not.toContain("You");
+    const kiko = chats.people[0];
+    expect(kiko.sent! + kiko.received!).toBe(kiko.messages);
+    expect(kiko.shares).toBeGreaterThan(0);
+    expect(kiko.days).toBeGreaterThan(0);
+    expect(chats.totalMessages).toBeGreaterThanOrEqual(chats.people.reduce((a, p) => a + p.messages, 0));
   });
 
   it("splits each month by kind and keeps totals consistent", () => {

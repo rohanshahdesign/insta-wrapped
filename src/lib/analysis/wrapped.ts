@@ -74,8 +74,19 @@ export interface CreatorRank {
   comments: number;
   saves: number;
   story: number;
-  /** 1:1 direct messages (opt-in), both directions. */
+}
+
+/** A person you chat with 1:1 (opt-in, counts only, never the words). */
+export interface ChatPerson {
+  name: string;
   messages: number;
+  /** null when we couldn't tell which side is you. */
+  sent: number | null;
+  received: number | null;
+  /** Days with at least one message. */
+  days: number;
+  /** Posts and Reels shared in the chat, both ways. */
+  shares: number;
 }
 
 export interface Moment {
@@ -163,8 +174,18 @@ export interface WrappedData {
   timeline: { unit: "month" | "year"; buckets: (Bucket & { parts: BucketParts })[] };
   /** Categories that only cover part of the period (they skew the timeline). */
   partialCoverage: PartialCoverage[];
-  /** Whether DMs were counted towards creator ranking. */
+  /** Whether chats were counted (opt-in). */
   dmsCounted: boolean;
+  /** The export has an inbox at all (so a Private tab makes sense). */
+  messagesPresent: boolean;
+  /** 1:1 chats in the period, when counted. */
+  chats: {
+    people: ChatPerson[];
+    peopleCount: number;
+    totalMessages: number;
+    shares: number;
+    activeDays: number;
+  } | null;
   heatmap: { startKey: string; days: { key: string; count: number }[] } | null;
   weekday: number[]; // Sun..Sat
   hours: number[];
@@ -466,7 +487,7 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
     if (e.eventType === "comment_like") continue; // target is the comment's author; semantics differ
     const c =
       creators.get(e.targetUsername) ??
-      { username: e.targetUsername, score: 0, likes: 0, comments: 0, saves: 0, story: 0, messages: 0 };
+      { username: e.targetUsername, score: 0, likes: 0, comments: 0, saves: 0, story: 0 };
     if (e.eventType === "like") {
       c.likes++;
       c.score += INTERACTION_WEIGHTS.like;
@@ -483,18 +504,38 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
     creators.set(e.targetUsername, c);
   }
   const dmsCounted = !!(settings.includeDms && parsed.dms);
+  let chats: WrappedData["chats"] = null;
   if (dmsCounted) {
+    const byThread = new Map<string, ChatPerson & { dayKeys: Set<string> }>();
+    const allDays = new Set<string>();
+    let total = 0;
+    let shares = 0;
     for (const d of parsed.dms!) {
-      if (isMe(d.username)) continue;
       const k = local(d.ts).dayKey;
       if (k < startKey || k > endKey) continue;
-      const c =
-        creators.get(d.username) ??
-        { username: d.username, score: 0, likes: 0, comments: 0, saves: 0, story: 0, messages: 0 };
-      c.messages++;
-      c.score += INTERACTION_WEIGHTS.message;
-      creators.set(d.username, c);
+      const p =
+        byThread.get(d.thread) ??
+        { name: d.name, messages: 0, sent: 0, received: 0, days: 0, shares: 0, dayKeys: new Set<string>() };
+      p.messages++;
+      if (d.fromMe === null) p.sent = p.received = null;
+      else if (p.sent !== null && p.received !== null) d.fromMe ? p.sent++ : p.received++;
+      if (d.share) p.shares++;
+      p.dayKeys.add(k);
+      allDays.add(k);
+      byThread.set(d.thread, p);
+      total++;
+      if (d.share) shares++;
     }
+    const people = [...byThread.values()]
+      .map(({ dayKeys, ...p }) => ({ ...p, days: dayKeys.size }))
+      .sort((a, b) => b.messages - a.messages || a.name.localeCompare(b.name));
+    chats = {
+      people: people.slice(0, 5),
+      peopleCount: people.length,
+      totalMessages: total,
+      shares,
+      activeDays: allDays.size,
+    };
   }
   const ranked = [...creators.values()]
     .filter((c) => c.score >= 2)
@@ -795,7 +836,7 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
       value: topCreators[0].username,
       display: `@${topCreators[0].username}`,
       sourceCategories: ["likes_posts", "comments", "saved", "story_interactions"],
-      calculation: `Each account gets points: ${INTERACTION_WEIGHTS.like} per like, ${INTERACTION_WEIGHTS.story_interaction} per story reaction, ${INTERACTION_WEIGHTS.save} per save, ${INTERACTION_WEIGHTS.comment} per comment${settings.includeDms && parsed.dms ? `, ${INTERACTION_WEIGHTS.message} per message` : ""}. Most points wins. Our own scoring, not Instagram’s.`,
+      calculation: `Each account gets points: ${INTERACTION_WEIGHTS.like} per like, ${INTERACTION_WEIGHTS.story_interaction} per story reaction, ${INTERACTION_WEIGHTS.save} per save, ${INTERACTION_WEIGHTS.comment} per comment. Most points wins. Chats are kept apart, on the Private tab. Our own scoring, not Instagram’s.`,
       coverageNote: "Some usernames may have changed since.",
       kind: "derived",
       confidence: "medium",
@@ -922,6 +963,8 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
     timeline,
     partialCoverage,
     dmsCounted,
+    messagesPresent: parsed.stats.messagesPresent,
+    chats,
     heatmap,
     weekday,
     hours,

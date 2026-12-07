@@ -91,10 +91,10 @@ export interface ParsedExport {
   /** Account name guessed from the archive name (instagram-<username>-<date>…). */
   ownerGuess: string | null;
   /**
-   * Opt-in only: one entry per direct message in a 1:1 chat, the other
-   * person's username and the time. Message text is never kept.
+   * Opt-in only: one entry per direct message in a 1:1 chat. Message text
+   * is never kept.
    */
-  dms?: { username: string; ts: number }[];
+  dms?: DirectMessage[];
   /** Earliest/latest timestamp across every category. */
   firstTimestamp: number | null;
   lastTimestamp: number | null;
@@ -140,4 +140,17 @@ export interface DetectedSession {
   spanSeconds: number;
   gapThresholdSeconds: number;
   ruleVersion: string;
+}
+
+/** One message in a 1:1 chat, without its text. */
+export interface DirectMessage {
+  /** The chat's folder in the export (stable id). */
+  thread: string;
+  /** The other person's display name, as Instagram shows it in the chat. */
+  name: string;
+  ts: number;
+  /** You sent it. null when we couldn't tell which name is yours. */
+  fromMe: boolean | null;
+  /** A shared post or Reel rather than a typed message. */
+  share: boolean;
 }

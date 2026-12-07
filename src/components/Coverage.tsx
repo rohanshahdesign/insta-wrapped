@@ -293,7 +293,7 @@ export function Coverage({
               {parsed.stats.messagesPresent && (
                 <div className="field">
                   <Switch on={settings.includeDms} onChange={(v) => void toggleDms(v)}>
-                    Count DMs in your inner circle
+                    Count my chats
                   </Switch>
                   <span className="field__hint">
                     <Info width={14} height={14} />
@@ -301,8 +301,8 @@ export function Coverage({
                       ? `Counting chats… ${dmState.total ? `${dmState.done} of ${dmState.total}` : ""}`
                       : dmState.error ??
                         (settings.includeDms && parsed.dms
-                          ? `${parsed.dms.length.toLocaleString("en-US")} messages counted from one-on-one chats. We keep the counts and dates, never the words.`
-                          : "Off unless you turn it on. We only count how many messages you swapped with each person. We never read or keep what was said.")}
+                          ? `${parsed.dms.length.toLocaleString("en-US")} messages counted from one-on-one chats. They show on the Private tab of your inner circle. We keep counts and dates, never the words.`
+                          : "Adds a Private tab to your inner circle: who you chat with most. Off unless you turn it on. We only count messages, we never read or keep what was said.")}
                   </span>
                 </div>
               )}

@@ -32,7 +32,7 @@ Every event after an upload carries `is_demo` (true for the demo data), so real 
 | `story_card_viewed` | Each card shown in the story | `card_id`, `index`, `total`, `first_view` |
 | `story_completed` | Reaches the last card | `total`, `cards_seen` |
 | `story_closed` | Leaves the story | `last_card`, `last_index`, `furthest_index`, `total`, `cards_seen`, `completed` |
-| `card_interacted` | Taps something inside a card (month bars) | `card_id`, `element` |
+| `card_interacted` | Taps something inside a card | `card_id`, `element` (month_bar, circle_tab_public, circle_tab_private) |
 | `share_clicked` | Taps "Share this card" | `card_id`, `index` |
 | `card_shared` | Share finished | `card_id`, `outcome` (shared, downloaded, cancelled), `from`, `usernames_hidden` |
 | `card_share_failed` | The image couldn't be made | `card_id` |

@@ -3,10 +3,11 @@
  * classification → JSON parsing → schema & timestamp normalisation →
  * validation → deduplication. Runs entirely in the browser.
  */
-import type { ActivityEvent, CategoryCoverage, ParseWarning, ParsedExport } from "../types";
+import type { ActivityEvent, CategoryCoverage, DirectMessage, ParseWarning, ParsedExport } from "../types";
 import { PARSER_VERSION, UPLOAD_LIMITS } from "../config/rules";
 import { CATEGORIES, EXPORT_MARKERS, isExcludedPath, isMessagesPath } from "./categories";
 import { classifyJson, extractRecords } from "./extract";
+import { fixMojibake } from "./text";
 import { listZipEntries, readZipEntry, ZipError, type ZipEntry } from "./zip";
 
 export class IngestError extends Error {
@@ -292,35 +293,44 @@ export function guessOwner(names: string[]): string | null {
 
 /**
  * Opt-in: count direct messages per 1:1 chat. Reads only the inbox
- * message_N.json files; keeps each message's timestamp and the chat's
- * username (from the folder name, e.g. inbox/janedoe_1234567890) and
- * throws the message text away immediately.
+ * message_N.json files and keeps, per message, the time, who sent it and
+ * whether it was a shared post or Reel. The text is thrown away at once.
+ *
+ * Exports name people by display name, not username, so a chat is keyed by
+ * its folder and labelled with the other person's display name. Your own
+ * display name is the one that shows up in the most chats.
  */
 export async function countDirectMessages(
   files: File[],
   onProgress?: (done: number, total: number) => void,
-): Promise<{ username: string; ts: number }[]> {
+): Promise<DirectMessage[]> {
   const sources: Source[] = [];
   for (const f of files) sources.push(await openSource(f));
   const msgFiles = sources
     .flatMap((s) => s.json)
     .filter((j) => /(^|\/)messages\/inbox\/[^/]+\/message_\d+\.json$/i.test(j.path));
-  const out: { username: string; ts: number }[] = [];
+  type Raw = { thread: string; names: string[]; msgs: { ts: number; sender: string; share: boolean }[] };
+  const raws: Raw[] = [];
   let done = 0;
   for (const f of msgFiles) {
     try {
-      const folder = f.path.split("/").at(-2) ?? "";
-      const username = folder.replace(/_\d+$/, "").toLowerCase();
+      const thread = f.path.split("/").at(-2) ?? "";
       const data = JSON.parse(new TextDecoder().decode(await f.read())) as {
-        participants?: unknown[];
-        messages?: { timestamp_ms?: unknown }[];
+        participants?: { name?: unknown }[];
+        messages?: { timestamp_ms?: unknown; sender_name?: unknown; share?: unknown }[];
       };
+      const names = (Array.isArray(data.participants) ? data.participants : [])
+        .map((p) => (typeof p?.name === "string" ? fixMojibake(p.name) : ""))
+        .filter(Boolean);
       // 1:1 chats only; group chats have no single "person".
-      if (Array.isArray(data.participants) && data.participants.length === 2 && /^[a-z0-9._]{1,30}$/.test(username)) {
+      if (names.length === 2) {
+        const msgs: Raw["msgs"] = [];
         for (const m of data.messages ?? []) {
           const ts = typeof m.timestamp_ms === "number" ? m.timestamp_ms : Number(m.timestamp_ms);
-          if (Number.isFinite(ts) && ts > 0) out.push({ username, ts });
+          if (!Number.isFinite(ts) || ts <= 0) continue;
+          msgs.push({ ts, sender: typeof m.sender_name === "string" ? fixMojibake(m.sender_name) : "", share: !!m.share });
         }
+        raws.push({ thread, names, msgs });
       }
     } catch {
       /* unreadable thread: skip */
@@ -328,6 +338,20 @@ export async function countDirectMessages(
     done++;
     onProgress?.(done, msgFiles.length);
     if (done % 25 === 0) await new Promise((r) => setTimeout(r, 0));
+  }
+
+  // Your display name: the participant found in the most distinct chats.
+  const seen = new Map<string, Set<string>>();
+  for (const r of raws) for (const n of r.names) (seen.get(n) ?? seen.set(n, new Set()).get(n)!).add(r.thread);
+  const ranked = [...seen.entries()].map(([n, t]) => [n, t.size] as const).sort((a, b) => b[1] - a[1]);
+  const owner = ranked.length && ranked[0][1] >= 2 && (ranked.length < 2 || ranked[0][1] > ranked[1][1]) ? ranked[0][0] : null;
+
+  const out: DirectMessage[] = [];
+  for (const r of raws) {
+    const other = owner ? (r.names.find((n) => n !== owner) ?? r.names[0]) : r.names[0];
+    for (const m of r.msgs) {
+      out.push({ thread: r.thread, name: other, ts: m.ts, fromMe: owner ? m.sender === owner : null, share: m.share });
+    }
   }
   return out;
 }

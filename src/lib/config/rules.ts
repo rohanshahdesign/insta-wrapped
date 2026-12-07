@@ -23,8 +23,6 @@ export const INTERACTION_WEIGHTS = {
   comment: 3,
   save: 2,
   story_interaction: 1,
-  /** Per direct message in a 1:1 chat (opt-in). Low so a long chat doesn't drown everything else. */
-  message: 0.25,
 } as const;
 
 /** Estimated viewing time: added after the last record of each session (the last Reel still got watched). */
