@@ -23,6 +23,7 @@ Every event after an upload carries `is_demo` (true for the demo data), so real 
 | `section_viewed` | A landing section reaches the middle of the screen | `section`: upload, chapters, promise |
 | `cta_clicked` | Any main button or link | `cta`, `location` (see below) |
 | `export_guide_device_selected` | Taps iPhone / Android / Web in the guide | `device` |
+| `reminder_added` | Taps a calendar reminder button | `calendar` (google, ics), `location` (guide, export_page) |
 | `export_step_viewed` | A step on `/export` reaches the middle of the screen | `step` (1 to 9), `of` |
 | `upload_started` | A file is dropped, picked, or the demo starts | `method` (drop, picker, demo), `file_count`, `size_mb` |
 | `upload_succeeded` | The file was read | `method`, `seconds`, `kinds_found`, `kinds_missing`, `kinds_found_count`, `missing_tip_shown`, `has_watch_history`, `watch_days`, `activity`, `years_available`, `messages_present`, `username_detected` |
@@ -59,15 +60,17 @@ Every event after an upload carries `is_demo` (true for the demo data), so real 
 | guide | see_screenshots |
 | missing_tip | see_how |
 | export_page / export_page_nav | i_have_my_zip, get_my_wrapped |
+| export_page_top | already_have_zip |
 
 ## Dashboards to build in PostHog
 
 1. **Main funnel** (Funnels, by unique users): `$pageview` on `/` → `upload_started` (method ≠ demo) → `upload_succeeded` → `wrapped_generated` → `story_completed` → `card_shared` or `pack_downloaded`.
 2. **Export guide drop-off**: `$pageview` on `/export` → `export_step_viewed` step 1, 4, 8, 9 → `cta_clicked` (cta = i_have_my_zip) → `upload_started`. Also a trend of `export_step_viewed` broken down by `step`.
-3. **Came back with a file**: users with `$pageview /export` who later did `upload_succeeded` (Funnels, conversion window 7 days, since Meta takes time to prepare the file).
-4. **Upload problems**: `upload_failed` broken down by `reason`.
-5. **Missing data**: `upload_succeeded` where `missing_tip_shown` = true, broken down by `kinds_missing`.
-6. **Story engagement**: `story_closed` broken down by `furthest_index`; `story_card_viewed` broken down by `card_id`.
-7. **Sharing**: `card_shared` by `card_id` and `outcome`; average `count` on `pack_downloaded`.
-8. **Demo vs real**: any of the above broken down by `is_demo`.
-9. **Traffic sources**: `$pageview` broken down by referring domain or UTM (use links like `?utm_source=instagram&utm_medium=story` in your story link sticker).
+3. **Reminders**: `reminder_added` by `calendar`; visits with `utm_source=reminder` (people who came back from the calendar event).
+4. **Came back with a file**: users with `$pageview /export` who later did `upload_succeeded` (Funnels, conversion window 7 days, since Meta takes time to prepare the file).
+5. **Upload problems**: `upload_failed` broken down by `reason`.
+6. **Missing data**: `upload_succeeded` where `missing_tip_shown` = true, broken down by `kinds_missing`.
+7. **Story engagement**: `story_closed` broken down by `furthest_index`; `story_card_viewed` broken down by `card_id`.
+8. **Sharing**: `card_shared` by `card_id` and `outcome`; average `count` on `pack_downloaded`.
+9. **Demo vs real**: any of the above broken down by `is_demo`.
+10. **Traffic sources**: `$pageview` broken down by referring domain or UTM (use links like `?utm_source=instagram&utm_medium=story` in your story link sticker).

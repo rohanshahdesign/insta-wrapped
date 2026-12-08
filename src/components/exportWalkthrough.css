@@ -390,6 +390,13 @@
   font-size: 4cqw;
 }
 
+.xw__remind {
+  padding: 0 0 48px;
+}
+.xw__head .havezip {
+  margin-top: 22px;
+}
+
 .xw__end {
   max-width: 880px;
   margin: 0 auto;

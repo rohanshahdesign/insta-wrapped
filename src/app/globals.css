@@ -233,8 +233,10 @@ a {
   background: var(--cream);
 }
 
-.btn--ghost:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .btn--ghost:hover {
+    color: var(--ink);
+  }
 }
 
 .btn--sm {
@@ -2190,5 +2192,68 @@ html.rm *::after {
   .tip__head {
     flex-direction: column;
     gap: 10px;
+  }
+}
+
+/* "Come back tomorrow" reminder */
+.remind {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: rgba(255, 207, 107, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 207, 107, 0.22);
+}
+.remind__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.remind__text strong {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--cream);
+}
+.remind__text span {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--cream-2);
+}
+.remind__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.remind__btn {
+  gap: 7px;
+}
+.remind__ok {
+  font-size: 13px;
+  color: var(--lime);
+}
+
+/* "Already have your ZIP?" shortcut */
+.havezip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(242, 234, 220, 0.08);
+  color: var(--cream);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 160ms ease;
+}
+.havezip b {
+  color: var(--lime);
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .havezip:hover {
+    background: rgba(242, 234, 220, 0.14);
   }
 }

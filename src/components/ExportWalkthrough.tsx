@@ -1,11 +1,12 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Arrow, ArrowLeft, Check, Lock } from "@/components/icons";
 import { Logo } from "@/components/ui";
 import { EXPORT_GUIDE_UPDATED, NOT_NEEDED } from "@/lib/config/exportGuide";
 import "./exportWalkthrough.css";
 import { TrackSeen } from "./analytics/TrackSeen";
 import { TrackClick } from "./analytics/TrackClick";
+import { RemindMe } from "./RemindMe";
 
 /** A highlight on a screenshot, in percent of the cropped 1080×2290 image. */
 interface Mark {
@@ -153,19 +154,31 @@ export function ExportWalkthrough() {
             <Check width={14} height={14} /> Media quality: Low
           </li>
         </ul>
+        <TrackClick event="cta_clicked" props={{ cta: "already_have_zip", location: "export_page_top" }}>
+          <Link className="havezip" href="/#upload">
+            Already have your ZIP? <b>Drop it in</b> <Arrow width={14} height={14} />
+          </Link>
+        </TrackClick>
       </header>
 
       <ol className="xw__steps">
         {STEPS.map((s, i) => (
-          <li className="xw__step" key={s.title} data-track-step={i + 1} data-track-of={STEPS.length}>
-            <div className="xw__copy">
-              <span className="xw__n">{String(i + 1).padStart(2, "0")}</span>
-              <h2>{s.title}</h2>
-              <p>{s.body}</p>
-              {s.screen.kind === "mock" && <span className="xw__illus">Illustration</span>}
-            </div>
-            <Phone screen={s.screen} />
-          </li>
+          <Fragment key={s.title}>
+            {i === STEPS.length - 1 && (
+              <li className="xw__remind">
+                <RemindMe location="export_page" />
+              </li>
+            )}
+            <li className="xw__step" data-track-step={i + 1} data-track-of={STEPS.length}>
+              <div className="xw__copy">
+                <span className="xw__n">{String(i + 1).padStart(2, "0")}</span>
+                <h2>{s.title}</h2>
+                <p>{s.body}</p>
+                {s.screen.kind === "mock" && <span className="xw__illus">Illustration</span>}
+              </div>
+              <Phone screen={s.screen} />
+            </li>
+          </Fragment>
         ))}
       </ol>
 

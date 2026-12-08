@@ -8,6 +8,7 @@ import { track } from "@/lib/analytics";
 import { TrackSeen } from "./analytics/TrackSeen";
 import { KindBadge, Logo } from "./ui";
 import { ShaderField } from "./ShaderField";
+import { RemindMe } from "./RemindMe";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 
@@ -285,7 +286,7 @@ function UploadSection({ onFiles, onDemo, error, notice }: LandingProps) {
           </h2>
         </div>
         <p className="section__lede">
-          Instagram lets anyone download a copy of their data. Ask for it once (it’s free and takes a minute), then drop the ZIP file here. We never ask for your password.
+          Already have your ZIP? Drop it in below. If not, ask Instagram for it now: it’s free and takes a minute. Come back when it’s ready. We never ask for your password.
         </p>
       </div>
       <div className="upload-grid">
@@ -504,6 +505,9 @@ function Guide() {
           </ol>
           <div className="guide__note" style={{ marginTop: 10 }}>
             {g.outro}
+          </div>
+          <div style={{ marginTop: 16 }}>
+            <RemindMe location="guide" />
           </div>
 
         </motion.div>
