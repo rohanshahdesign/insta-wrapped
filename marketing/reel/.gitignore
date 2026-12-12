@@ -2,3 +2,6 @@ cards/
 fonts/
 frames/
 *.mp4
+vo.wav
+sfx/
+*.wav

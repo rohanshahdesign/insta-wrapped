@@ -124,20 +124,22 @@ function burst(t0, cx, cy, kind, n, spread = 900) {
 }
 
 // ───────── timeline ─────────
-const T = 24.5;
+const T = 29.6;
 // caption segments: lines of words; "*" = key word (selection box), {n} = counter
 const SEG = [
-  { a: 0.25, b: 2.55, lines: [["Instagram", "never", "made"], ["you", "a", "*Wrapped."]] },
-  { a: 2.75, b: 4.55, lines: [["So", "I", "built"], ["*one."]] },
-  { a: 4.75, b: 6.75, lines: [["It", "counts", "every"], ["*11,830", "likes,"]], count: 11830 },
-  { a: 6.95, b: 8.75, lines: [["finds", "your"], ["*inner circle,"]] },
-  { a: 8.95, b: 10.65, lines: [["names", "your"], ["*personality,"]] },
-  { a: 10.85, b: 12.75, lines: [["and", "catches", "every"], ["*doomscroll."]] },
-  { a: 12.95, b: 15.05, lines: [["*15,694", "minutes"], ["this", "year."]], count: 15694 },
-  { a: 15.35, b: 17.65, lines: [["And", "it", "never"], ["*uploads", "your", "data."]], light: true },
-  { a: 17.85, b: 20.05, lines: [["12", "cards."], ["*Free.", "No", "login."]] },
-  { a: 20.25, b: 24.5, lines: [["Get", "yours", "at"], ["*insta-wrappped.vercel.app"]], small: true },
+  { b: 2.85, w: [0.1, 0.75, 1.1, 1.4, 1.6, 1.8], lines: [["Instagram", "never", "made"], ["us", "a", "*Wrapped."]] },
+  { b: 4.3, w: [3.0, 3.25, 3.4, 3.65], lines: [["So", "I", "built"], ["*one."]] },
+  { b: 6.15, w: [4.5, 4.65, 4.95, 5.3], lines: [["It", "counts", "every"], ["*like,"]] },
+  { b: 8.1, w: [6.35, 6.7, 6.9], lines: [["finds", "your"], ["*inner circle,"]] },
+  { b: 10.75, w: [8.4, 8.75, 8.95, 9.5], lines: [["names", "your", "Instagram"], ["*personality,"]] },
+  { b: 13.75, w: [11.05, 11.25, 11.7, 12.2], lines: [["and", "catches", "every"], ["*doomscroll."]] },
+  { b: 17.85, w: [14.0, 15.3, 16.42, 16.65], lines: [["*15,694", "minutes."], ["this", "year."]], count: 15694 },
+  { b: 19.75, w: [18.22, 18.35, 18.5, 18.85, 19.15, 19.3], lines: [["And", "it", "never"], ["*uploads", "your", "data."]], light: true },
+  { b: 21.75, w: [19.92, 20.1, 20.3, 20.55, 20.7, 20.9], lines: [["It", "all", "runs", "in"], ["your", "*browser."]], light: true },
+  { b: 25.05, w: [22.05, 22.4, 23.12, 23.82, 24.05], lines: [["12", "cards."], ["*Free.", "No", "login."]] },
+  { b: 29.7, w: [25.33, 25.55, 26.47], lines: [["Get", "yours,"], ["*link in bio."]] },
 ];
+SEG.forEach((s) => (s.a = s.w[0]));
 let curSeg = -1;
 function buildCaption(i) {
   const c = $("caption"); c.innerHTML = ""; curSeg = i; if (i < 0) return;
@@ -157,13 +159,14 @@ function buildCaption(i) {
   }
 }
 function drawCaption(t) {
-  let i = SEG.findIndex((s) => t >= s.a && t < s.b + 0.2);
+  let i = -1; for (let j = 0; j < SEG.length; j++) if (t >= SEG[j].a - 0.01) i = j;
+  if (i >= 0 && t > SEG[i].b + 0.25) i = -1;
   if (i !== curSeg) buildCaption(i);
   if (i < 0) return;
   const s = SEG[i];
   const out = prog(t, s.b - 0.05, 0.25);
   for (const w of $("caption").querySelectorAll(".w")) {
-    const n = +w.dataset.i; const st = s.a + n * 0.13;
+    const n = +w.dataset.i; const st = s.w ? s.w[n] : s.a + n * 0.13;
     const p = eOut(prog(t, st, 0.32));
     w.style.opacity = p * (1 - out);
     w.style.filter = `blur(${(1 - p) * 14 + out * 16}px)`;
@@ -174,7 +177,7 @@ function drawCaption(t) {
       box.style.transform = `scaleX(${bp})`; box.style.opacity = bp > 0 ? 1 : 0;
       for (const h of box.children) h.style.transform = `scale(${eBack(prog(t, st + 0.38, 0.3))})`;
       if (s.count) {
-        const cp = eOut(prog(t, st, 1.0));
+        const cp = eOut(prog(t, st, 1.2));
         w.querySelector(".t").textContent = fmt(s.count * cp);
       }
     }
@@ -183,16 +186,16 @@ function drawCaption(t) {
 
 // card choreography: [id, in, out, glow]
 const SHOW = [
-  ["01", 3.05, 4.85, "#5a3fd0"],
-  ["02", 4.85, 6.95, "#ff4d2e"],
-  ["04", 6.95, 8.95, "#2f2bff"],
-  ["06", 8.95, 10.85, "#ff8fd0"],
-  ["09", 10.85, 12.95, "#c08a20"],
-  ["10", 12.95, 15.3, "#ff9a6a"],
+  ["01", 3.55, 4.4, "#5a3fd0"],
+  ["02", 4.4, 6.25, "#ff4d2e"],
+  ["04", 6.25, 8.25, "#2f2bff"],
+  ["06", 8.25, 10.95, "#ff8fd0"],
+  ["09", 10.95, 13.85, "#c08a20"],
+  ["10", 13.85, 17.9, "#ff9a6a"],
 ];
-burst(5.05, 540, 1050, "#ff4d2e", 22);
-burst(9.15, 540, 1050, "star", 20);
-burst(20.6, 540, 1100, "star", 26, 1100);
+burst(5.3, 540, 1050, "#ff4d2e", 22);
+burst(9.5, 540, 1050, "star", 20);
+burst(27.7, 540, 1100, "star", 26, 1100);
 
 function cardTransform(t, tin, tout) {
   // enter from right in 3D, settle with a slow drift, leave back-left
@@ -210,7 +213,7 @@ function cardTransform(t, tin, tout) {
 
 function render(t) {
   // background
-  const L = Math.min(eIO(prog(t, 15.1, 0.45)), 1 - eIO(prog(t, 17.6, 0.45)));
+  const L = Math.min(eIO(prog(t, 17.85, 0.45)), 1 - eIO(prog(t, 21.7, 0.45)));
   $("light").style.opacity = L;
   $("glows").style.opacity = 1 - L;
   $("arcg").style.transform = `rotate(${t * 2}deg)`; $("arcg").style.transformOrigin = "1180px 560px";
@@ -219,12 +222,12 @@ function render(t) {
   // glow follows the active card
   const active = SHOW.find((s) => t >= s[1] && t < s[2]);
   const gc = $("glowC");
-  if (t >= 20.3) { gc.style.background = "#7a3fd0"; gc.style.opacity = .55 * prog(t, 20.4, .6); }
+  if (t >= 25.1) { gc.style.background = "#7a3fd0"; gc.style.opacity = .55 * prog(t, 25.2, .6); }
   else if (active) { gc.style.background = active[3]; gc.style.opacity = .5 * Math.min(prog(t, active[1], .5), 1 - prog(t, active[2] - .2, .3)) * (1 - L); }
   else gc.style.opacity = 0;
 
   // intro: icon tiles swirl, then converge into the first card
-  const conv = eIO(prog(t, 2.55, 0.65));
+  const conv = eIO(prog(t, 2.95, 0.65));
   for (const k of tiles) {
     const lt = Math.max(0, t - k.delay) * k.sp;
     const s = .45 + k.z * 1.1;
@@ -234,7 +237,7 @@ function render(t) {
     x = lerp(x, 485, conv); y = lerp(y, 1150, conv);
     const sc = s * (1 - conv);
     k.el.style.transform = `translate(${x}px, ${y}px) rotate(${k.rot + lt * k.spin}deg) scale(${sc})`;
-    k.el.style.opacity = t < 0.05 ? 0 : (1 - prog(t, 3.0, .2)) * (0.35 + k.z * .65);
+    k.el.style.opacity = t < 0.05 ? 0 : (1 - prog(t, 3.45, .2)) * (0.35 + k.z * .65);
     k.el.style.filter = `blur(${(1 - k.z) * 5 + conv * 6}px)`;
     k.el.style.zIndex = Math.round(k.z * 10);
   }
@@ -251,32 +254,33 @@ function render(t) {
       st.tf = `translate3d(${lerp(0, -520, pout)}px, ${-(t - tin) * 6}px, ${lerp(0, -900, pout)}px) rotateY(${lerp(0, 38, pout) - 4}deg) rotateX(${lerp(18, 3, p)}deg) scale(${lerp(.15, 1, p)})`;
       st.op = Math.min(prog(t, tin, .15), 1 - prog(t, tout + .2, .3)); st.blur = pout * 10;
     }
+    if (id === "10") { const g = Math.exp(-Math.pow((t - 17.58) / 0.13, 2)); st.tf += ` scale(${1 + 0.08 * g})`; }
     el.style.transform = st.tf; el.style.opacity = st.op; el.style.filter = st.blur > .2 ? `blur(${st.blur}px)` : "none";
     el.style.zIndex = 20 + si;
   }
 
   // light scene: three cards fan out with a lock badge
   const fan = [["03", -1], ["07", 0], ["08", 1]];
-  const fin = eOut(prog(t, 15.45, .8)), fout = eIn(prog(t, 17.45, .5));
+  const fin = eOut(prog(t, 18.0, .8)), fout = eIn(prog(t, 21.55, .5));
   for (const [id, j] of fan) {
-    if (t < 15.4 || t > 18.2) continue;
+    if (t < 17.95 || t > 22.3) continue;
     const el = cards[id];
     const spread = fin * (1 - fout);
-    el.style.transform = `translate3d(${j * 300 * spread}px, ${lerp(500, 0, fin) - 20 + Math.abs(j) * 70 * spread - fout * 200}px, ${-Math.abs(j) * 160}px) rotateZ(${j * 10 * spread}deg) rotateX(${lerp(30, 6, fin)}deg) scale(.82)`;
-    el.style.opacity = Math.min(prog(t, 15.45, .3), 1 - fout);
+    el.style.transform = `translate3d(${j * 300 * spread}px, ${lerp(500, 0, fin) - 20 + Math.abs(j) * 70 * spread - fout * 200}px, ${-Math.abs(j) * 160}px) rotateZ(${j * 10 * spread}deg) rotateX(${lerp(30, 6, fin)}deg) rotateY(${Math.sin((t - 18) * 0.8) * 7}deg) scale(${.82 + (t - 18) * .012})`;
+    el.style.opacity = Math.min(prog(t, 18.0, .3), 1 - fout);
     el.style.filter = "none"; el.style.zIndex = j === 0 ? 40 : 30;
   }
-  const lk = $("lock"); const lp = eBack(prog(t, 16.25, .5));
-  lk.style.opacity = Math.min(prog(t, 16.25, .2), 1 - prog(t, 17.4, .3));
+  const lk = $("lock"); const lp = eBack(prog(t, 18.9, .5));
+  lk.style.opacity = Math.min(prog(t, 18.9, .2), 1 - prog(t, 21.45, .3));
   lk.style.transform = `scale(${lp})`;
 
   // wall of all 12 cards
-  const wIn = prog(t, 17.85, 2.4), wOut = eIn(prog(t, 20.0, .5));
+  const wIn = prog(t, 21.95, 3.0), wOut = eIn(prog(t, 24.75, .5));
   minis.forEach((el, i) => {
-    if (t < 17.8 || t > 20.6) { el.style.opacity = 0; return; }
+    if (t < 21.9 || t > 25.4) { el.style.opacity = 0; return; }
     const col = i % 4, row = Math.floor(i / 4);
     const delay = (col + row) * 0.06;
-    const p = eOut(prog(t, 17.85 + delay, .7));
+    const p = eOut(prog(t, 21.95 + delay, .7));
     const x = 540 - 108 + (col - 1.5) * 250, y = 1180 - 192 + (row - 1) * 420;
     const lift = wIn * 260;
     el.style.left = "0px"; el.style.top = "0px";
@@ -287,15 +291,15 @@ function render(t) {
 
   // outro: receipt + link chip
   const r = cards["12"];
-  if (t >= 20.2) {
-    const p = eBack(prog(t, 20.35, .7));
-    r.style.transform = `translate3d(0, ${-(t - 20.35) * 5 - 40}px, 0) rotateX(${lerp(40, 4, eOut(prog(t, 20.35, .9)))}deg) rotateY(${Math.sin((t - 20) * 1.1) * 4}deg) scale(${lerp(.3, .92, p)})`;
-    r.style.opacity = prog(t, 20.35, .2); r.style.filter = "none"; r.style.zIndex = 60;
+  if (t >= 25.0) {
+    const p = eBack(prog(t, 25.15, .7));
+    r.style.transform = `translate3d(0, ${-(t - 25.15) * 5 - 40}px, 0) rotateX(${lerp(40, 4, eOut(prog(t, 25.15, .9)))}deg) rotateY(${Math.sin((t - 25) * 1.1) * 4}deg) scale(${lerp(.3, .92, p)})`;
+    r.style.opacity = prog(t, 25.15, .2); r.style.filter = "none"; r.style.zIndex = 60;
   }
   const chip = $("chip");
-  chip.innerHTML = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1a1206" stroke-width="2.4" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>Free · no login · link in bio';
-  const cp = eBack(prog(t, 21.3, .5));
-  chip.style.opacity = prog(t, 21.3, .2);
+  chip.innerHTML = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1a1206" stroke-width="2.4" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>insta-wrappped.vercel.app';
+  const cp = eBack(prog(t, 26.45, .5));
+  chip.style.opacity = prog(t, 26.45, .2);
   chip.style.transform = `translateX(-50%) translateY(${(1 - cp) * 60}px) scale(${lerp(.8, 1, cp)})`;
 
   // particles
@@ -308,7 +312,7 @@ function render(t) {
   }
 
   // quick white flash on the light scene cut
-  $("flash").style.opacity = Math.max(0, .5 - Math.abs(t - 15.3) * 3) + Math.max(0, .35 - Math.abs(t - 17.7) * 3);
+  $("flash").style.opacity = Math.max(0, .5 - Math.abs(t - 18.0) * 3) + Math.max(0, .35 - Math.abs(t - 21.9) * 3);
 
   drawCaption(t);
 }
