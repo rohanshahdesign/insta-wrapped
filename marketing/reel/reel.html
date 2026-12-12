@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+@font-face { font-family: "FD"; src: url(fonts/funnel-display-latin-wght-normal.woff2) format("woff2"); font-weight: 300 800; }
+@font-face { font-family: "FS"; src: url(fonts/funnel-sans-latin-wght-normal.woff2) format("woff2"); font-weight: 300 800; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #0b0908; font-family: "FD", sans-serif; }
+.layer { position: absolute; inset: 0; }
+#light { background: linear-gradient(180deg, #eef3fb, #dfe8f6); opacity: 0; }
+#glowA, #glowB, #glowC { position: absolute; border-radius: 50%; filter: blur(120px); }
+#glowA { width: 1100px; height: 1100px; left: 380px; top: -380px; background: #4a2610; opacity: .75; }
+#glowB { width: 900px; height: 900px; left: -300px; top: 1250px; background: #2a1408; opacity: .6; }
+#glowC { width: 820px; height: 820px; left: 130px; top: 760px; opacity: 0; }
+#arcs { position: absolute; inset: 0; }
+#scene { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 540px 1150px; }
+.card { position: absolute; left: 240px; top: 650px; width: 600px; height: 1067px; border-radius: 34px; overflow: hidden;
+  box-shadow: 0 40px 120px -30px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.06); will-change: transform; transform-origin: 50% 50%; }
+.card img { width: 100%; height: 100%; display: block; }
+.mini { position: absolute; width: 216px; height: 384px; border-radius: 16px; overflow: hidden; box-shadow: 0 24px 60px -20px rgba(0,0,0,.9); }
+.mini img { width: 100%; height: 100%; display: block; }
+.tile { position: absolute; left: 0; top: 0; width: 110px; height: 110px; border-radius: 26px; background: #f6f1ea; display: grid; place-items: center;
+  box-shadow: 0 18px 40px -12px rgba(0,0,0,.7); }
+.tile svg { width: 56%; height: 56%; }
+.p { position: absolute; left: 0; top: 0; }
+#caption { position: absolute; left: 0; right: 0; top: 250px; text-align: center; font-size: 78px; line-height: 1.12; letter-spacing: -0.02em; }
+.cl { display: block; white-space: nowrap; }
+.w { font-variant-numeric: tabular-nums; display: inline-block; margin: 0 .13em; color: rgba(242,234,220,.42); font-weight: 480; position: relative; }
+.w.k { color: #fff7ea; font-weight: 720; }
+.light .w { color: rgba(40,48,64,.45); }
+.light .w.k { color: #111318; }
+.box { position: absolute; left: -16px; right: -16px; top: 2px; bottom: -4px; border: 3.5px solid #4a86ff; transform-origin: 0 50%; }
+.box i { position: absolute; width: 17px; height: 17px; border-radius: 50%; background: #fff; border: 3.5px solid #4a86ff; }
+.box i:nth-child(1) { left: -10px; top: -10px; }
+.box i:nth-child(2) { right: -10px; bottom: -10px; }
+#chip { position: absolute; left: 50%; top: 1790px; transform: translateX(-50%); padding: 22px 36px; border-radius: 999px; background: #ffcf6b; color: #1a1206;
+  font-family: "FS"; font-weight: 700; font-size: 38px; white-space: nowrap; opacity: 0; display: flex; align-items: center; gap: 14px; }
+#lock { position: absolute; left: 540px; top: 1660px; opacity: 0; }
+#lock .badge { position: absolute; left: -66px; top: -66px; width: 132px; height: 132px; border-radius: 50%; background: #ffcf6b; display: grid; place-items: center;
+  box-shadow: 0 0 0 14px rgba(255,207,107,.25), 0 20px 50px -10px rgba(120,80,0,.5); }
+#lock .note { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); white-space: nowrap; font-family: "FS"; font-weight: 650; font-size: 36px; color: #1d2230; }
+#flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="light" class="layer"></div>
+  <div class="layer" id="glows"><div id="glowA"></div><div id="glowB"></div><div id="glowC"></div></div>
+  <svg id="arcs" viewBox="0 0 1080 1920"><g id="arcg" fill="none" stroke-width="3">
+    <circle cx="1180" cy="560" r="760" stroke="rgba(255,255,255,.07)" />
+    <circle cx="1180" cy="560" r="520" stroke="rgba(255,255,255,.05)" stroke-dasharray="6 18" />
+    <circle cx="-260" cy="1500" r="900" stroke="rgba(255,255,255,.05)" />
+  </g></svg>
+  <div id="scene"></div>
+  <div id="lock"><div class="badge"><svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#1a1206" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>
+    <div class="note">Read in your browser. Never uploaded.</div></div>
+  <div id="caption"></div>
+  <div id="chip"></div>
+  <div id="flash"></div>
+</div>
+<script>
+// ───────── helpers ─────────
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const prog = (t, a, d) => clamp((t - a) / d);
+const eOut = (p) => 1 - Math.pow(1 - p, 3);
+const eIn = (p) => p * p * p;
+const eIO = (p) => (p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const eBack = (p) => { const c = 1.6; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Math.round(n).toLocaleString("en-US");
+
+// ───────── icons ─────────
+const ICON = {
+  heart: '<path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/>',
+  comment: '<path d="M20 11.5a8 8 0 0 1-11.6 7.1L4 20l1.4-4.2A8 8 0 1 1 20 11.5z"/>',
+  save: '<path d="M6.5 4h11v16.5L12 16.6l-5.5 3.9z"/>',
+  reel: '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M3.5 8.5h17M8.5 3.5l3 5M14 3.5l3 5"/><path d="M10.2 12v5l4.3-2.5z" fill="currentColor"/>',
+  send: '<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>',
+};
+const ICOL = { heart: "#ff4d2e", comment: "#2f2bff", save: "#c98a00", reel: "#ff2f7a", send: "#6b4bff" };
+const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="${ICOL[k]}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:${ICOL[k]}">${ICON[k]}</svg>`;
+
+// ───────── build scene ─────────
+const scene = $("scene");
+const cards = {};
+for (let i = 1; i <= 12; i++) {
+  const id = String(i).padStart(2, "0");
+  const el = document.createElement("div");
+  el.className = "card"; el.innerHTML = `<img src="cards/c${id}.png">`; el.style.opacity = 0;
+  scene.appendChild(el); cards[id] = el;
+}
+const minis = [];
+for (let i = 1; i <= 12; i++) {
+  const el = document.createElement("div");
+  el.className = "mini"; el.innerHTML = `<img src="cards/c${String(i).padStart(2, "0")}.png">`; el.style.opacity = 0;
+  scene.appendChild(el); minis.push(el);
+}
+// flying icon tiles (intro)
+const kinds = Object.keys(ICON);
+const tiles = [];
+for (let i = 0; i < 46; i++) {
+  const el = document.createElement("div");
+  el.className = "tile"; el.innerHTML = svg(kinds[i % kinds.length]);
+  scene.appendChild(el);
+  tiles.push({ el, x0: rnd() * 1500 - 600, y0: 1500 + rnd() * 900, sp: .7 + rnd() * .8, z: rnd(), rot: rnd() * 360, spin: rnd() * 160 - 80, delay: rnd() * 1.2 });
+}
+// particle bursts (hearts / stars)
+const parts = [];
+function burst(t0, cx, cy, kind, n, spread = 900) {
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement("div");
+    el.className = "p"; el.style.width = el.style.height = (26 + rnd() * 34) + "px";
+    el.innerHTML = kind === "star"
+      ? '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="#ffcf6b"/></svg>'
+      : `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="${kind}">${ICON.heart}</svg>`;
+    el.style.opacity = 0; scene.appendChild(el);
+    const a = rnd() * Math.PI * 2, v = (.35 + rnd() * .65) * spread;
+    parts.push({ el, t0: t0 + rnd() * .12, cx, cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 300, rot: rnd() * 360, life: 1 + rnd() * .5 });
+  }
+}
+
+// ───────── timeline ─────────
+const T = 24.5;
+// caption segments: lines of words; "*" = key word (selection box), {n} = counter
+const SEG = [
+  { a: 0.25, b: 2.55, lines: [["Instagram", "never", "made"], ["you", "a", "*Wrapped."]] },
+  { a: 2.75, b: 4.55, lines: [["So", "I", "built"], ["*one."]] },
+  { a: 4.75, b: 6.75, lines: [["It", "counts", "every"], ["*11,830", "likes,"]], count: 11830 },
+  { a: 6.95, b: 8.75, lines: [["finds", "your"], ["*inner circle,"]] },
+  { a: 8.95, b: 10.65, lines: [["names", "your"], ["*personality,"]] },
+  { a: 10.85, b: 12.75, lines: [["and", "catches", "every"], ["*doomscroll."]] },
+  { a: 12.95, b: 15.05, lines: [["*15,694", "minutes"], ["this", "year."]], count: 15694 },
+  { a: 15.35, b: 17.65, lines: [["And", "it", "never"], ["*uploads", "your", "data."]], light: true },
+  { a: 17.85, b: 20.05, lines: [["12", "cards."], ["*Free.", "No", "login."]] },
+  { a: 20.25, b: 24.5, lines: [["Get", "yours", "at"], ["*insta-wrappped.vercel.app"]], small: true },
+];
+let curSeg = -1;
+function buildCaption(i) {
+  const c = $("caption"); c.innerHTML = ""; curSeg = i; if (i < 0) return;
+  const s = SEG[i];
+  c.style.fontSize = s.small ? "60px" : "78px";
+  c.className = s.light ? "light" : "";
+  let k = 0;
+  for (const line of s.lines) {
+    const ln = document.createElement("span"); ln.className = "cl";
+    for (const raw of line) {
+      const key = raw.startsWith("*"); const txt = key ? raw.slice(1) : raw;
+      const w = document.createElement("span"); w.className = "w" + (key ? " k" : ""); w.dataset.i = k++;
+      w.innerHTML = `<span class="t">${txt}</span>` + (key ? '<span class="box"><i></i><i></i></span>' : "");
+      ln.appendChild(w);
+    }
+    c.appendChild(ln);
+  }
+}
+function drawCaption(t) {
+  let i = SEG.findIndex((s) => t >= s.a && t < s.b + 0.2);
+  if (i !== curSeg) buildCaption(i);
+  if (i < 0) return;
+  const s = SEG[i];
+  const out = prog(t, s.b - 0.05, 0.25);
+  for (const w of $("caption").querySelectorAll(".w")) {
+    const n = +w.dataset.i; const st = s.a + n * 0.13;
+    const p = eOut(prog(t, st, 0.32));
+    w.style.opacity = p * (1 - out);
+    w.style.filter = `blur(${(1 - p) * 14 + out * 16}px)`;
+    w.style.transform = `translateY(${(1 - p) * 26 - out * 20}px)`;
+    const box = w.querySelector(".box");
+    if (box) {
+      const bp = eOut(prog(t, st + 0.18, 0.3));
+      box.style.transform = `scaleX(${bp})`; box.style.opacity = bp > 0 ? 1 : 0;
+      for (const h of box.children) h.style.transform = `scale(${eBack(prog(t, st + 0.38, 0.3))})`;
+      if (s.count) {
+        const cp = eOut(prog(t, st, 1.0));
+        w.querySelector(".t").textContent = fmt(s.count * cp);
+      }
+    }
+  }
+}
+
+// card choreography: [id, in, out, glow]
+const SHOW = [
+  ["01", 3.05, 4.85, "#5a3fd0"],
+  ["02", 4.85, 6.95, "#ff4d2e"],
+  ["04", 6.95, 8.95, "#2f2bff"],
+  ["06", 8.95, 10.85, "#ff8fd0"],
+  ["09", 10.85, 12.95, "#c08a20"],
+  ["10", 12.95, 15.3, "#ff9a6a"],
+];
+burst(5.05, 540, 1050, "#ff4d2e", 22);
+burst(9.15, 540, 1050, "star", 20);
+burst(20.6, 540, 1100, "star", 26, 1100);
+
+function cardTransform(t, tin, tout) {
+  // enter from right in 3D, settle with a slow drift, leave back-left
+  const pin = eOut(prog(t, tin, 0.75));
+  const pout = eIn(prog(t, tout - 0.1, 0.55));
+  const drift = (t - tin) * 6;
+  const x = lerp(760, 0, pin) + lerp(0, -520, pout);
+  const z = lerp(-500, 0, pin) + lerp(0, -900, pout);
+  const ry = lerp(-42, -6 + Math.sin((t - tin) * 1.2) * 2, pin) + lerp(0, 38, pout);
+  const rx = lerp(14, 3, pin) + lerp(0, 6, pout);
+  const rz = lerp(8, 0, pin);
+  const op = Math.min(prog(t, tin, 0.25), 1 - prog(t, tout + 0.2, 0.3));
+  return { tf: `translate3d(${x}px, ${-drift}px, ${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg)`, op, blur: pout * 10 + (1 - pin) * 6 };
+}
+
+function render(t) {
+  // background
+  const L = Math.min(eIO(prog(t, 15.1, 0.45)), 1 - eIO(prog(t, 17.6, 0.45)));
+  $("light").style.opacity = L;
+  $("glows").style.opacity = 1 - L;
+  $("arcg").style.transform = `rotate(${t * 2}deg)`; $("arcg").style.transformOrigin = "1180px 560px";
+  $("arcg").querySelectorAll("circle").forEach((c) => { c.dataset.s ??= c.getAttribute("stroke"); c.setAttribute("stroke", L > .5 ? "rgba(60,90,160,.14)" : c.dataset.s); });
+
+  // glow follows the active card
+  const active = SHOW.find((s) => t >= s[1] && t < s[2]);
+  const gc = $("glowC");
+  if (t >= 20.3) { gc.style.background = "#7a3fd0"; gc.style.opacity = .55 * prog(t, 20.4, .6); }
+  else if (active) { gc.style.background = active[3]; gc.style.opacity = .5 * Math.min(prog(t, active[1], .5), 1 - prog(t, active[2] - .2, .3)) * (1 - L); }
+  else gc.style.opacity = 0;
+
+  // intro: icon tiles swirl, then converge into the first card
+  const conv = eIO(prog(t, 2.55, 0.65));
+  for (const k of tiles) {
+    const lt = Math.max(0, t - k.delay) * k.sp;
+    const s = .45 + k.z * 1.1;
+    let x = k.x0 + lt * 520, y = k.y0 - lt * 760;
+    // wrap so the stream keeps flowing
+    y = ((y + 400) % 2600 + 2600) % 2600 - 400;
+    x = lerp(x, 485, conv); y = lerp(y, 1150, conv);
+    const sc = s * (1 - conv);
+    k.el.style.transform = `translate(${x}px, ${y}px) rotate(${k.rot + lt * k.spin}deg) scale(${sc})`;
+    k.el.style.opacity = t < 0.05 ? 0 : (1 - prog(t, 3.0, .2)) * (0.35 + k.z * .65);
+    k.el.style.filter = `blur(${(1 - k.z) * 5 + conv * 6}px)`;
+    k.el.style.zIndex = Math.round(k.z * 10);
+  }
+
+  // single cards
+  for (const id in cards) cards[id].style.opacity = 0;
+  for (const [si, [id, tin, tout]] of SHOW.entries()) {
+    if (t < tin - .05 || t > tout + .6) continue;
+    const el = cards[id];
+    let st = cardTransform(t, tin, tout);
+    if (id === "01") { // pops out of the converging icons
+      const p = eBack(prog(t, tin, 0.6));
+      const pout = eIn(prog(t, tout - .1, .55));
+      st.tf = `translate3d(${lerp(0, -520, pout)}px, ${-(t - tin) * 6}px, ${lerp(0, -900, pout)}px) rotateY(${lerp(0, 38, pout) - 4}deg) rotateX(${lerp(18, 3, p)}deg) scale(${lerp(.15, 1, p)})`;
+      st.op = Math.min(prog(t, tin, .15), 1 - prog(t, tout + .2, .3)); st.blur = pout * 10;
+    }
+    el.style.transform = st.tf; el.style.opacity = st.op; el.style.filter = st.blur > .2 ? `blur(${st.blur}px)` : "none";
+    el.style.zIndex = 20 + si;
+  }
+
+  // light scene: three cards fan out with a lock badge
+  const fan = [["03", -1], ["07", 0], ["08", 1]];
+  const fin = eOut(prog(t, 15.45, .8)), fout = eIn(prog(t, 17.45, .5));
+  for (const [id, j] of fan) {
+    if (t < 15.4 || t > 18.2) continue;
+    const el = cards[id];
+    const spread = fin * (1 - fout);
+    el.style.transform = `translate3d(${j * 300 * spread}px, ${lerp(500, 0, fin) - 20 + Math.abs(j) * 70 * spread - fout * 200}px, ${-Math.abs(j) * 160}px) rotateZ(${j * 10 * spread}deg) rotateX(${lerp(30, 6, fin)}deg) scale(.82)`;
+    el.style.opacity = Math.min(prog(t, 15.45, .3), 1 - fout);
+    el.style.filter = "none"; el.style.zIndex = j === 0 ? 40 : 30;
+  }
+  const lk = $("lock"); const lp = eBack(prog(t, 16.25, .5));
+  lk.style.opacity = Math.min(prog(t, 16.25, .2), 1 - prog(t, 17.4, .3));
+  lk.style.transform = `scale(${lp})`;
+
+  // wall of all 12 cards
+  const wIn = prog(t, 17.85, 2.4), wOut = eIn(prog(t, 20.0, .5));
+  minis.forEach((el, i) => {
+    if (t < 17.8 || t > 20.6) { el.style.opacity = 0; return; }
+    const col = i % 4, row = Math.floor(i / 4);
+    const delay = (col + row) * 0.06;
+    const p = eOut(prog(t, 17.85 + delay, .7));
+    const x = 540 - 108 + (col - 1.5) * 250, y = 1180 - 192 + (row - 1) * 420;
+    const lift = wIn * 260;
+    el.style.left = "0px"; el.style.top = "0px";
+    el.style.transform = `translate3d(${x}px, ${y - lift + (1 - p) * 700}px, ${(1 - p) * -600 - wOut * 800}px) rotateX(${38 - wIn * 10}deg) rotateZ(${-14 + wIn * 4}deg) rotateY(${(1 - p) * 30}deg)`;
+    el.style.opacity = p * (1 - wOut);
+    el.style.zIndex = 50;
+  });
+
+  // outro: receipt + link chip
+  const r = cards["12"];
+  if (t >= 20.2) {
+    const p = eBack(prog(t, 20.35, .7));
+    r.style.transform = `translate3d(0, ${-(t - 20.35) * 5 - 40}px, 0) rotateX(${lerp(40, 4, eOut(prog(t, 20.35, .9)))}deg) rotateY(${Math.sin((t - 20) * 1.1) * 4}deg) scale(${lerp(.3, .92, p)})`;
+    r.style.opacity = prog(t, 20.35, .2); r.style.filter = "none"; r.style.zIndex = 60;
+  }
+  const chip = $("chip");
+  chip.innerHTML = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1a1206" stroke-width="2.4" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>Free · no login · link in bio';
+  const cp = eBack(prog(t, 21.3, .5));
+  chip.style.opacity = prog(t, 21.3, .2);
+  chip.style.transform = `translateX(-50%) translateY(${(1 - cp) * 60}px) scale(${lerp(.8, 1, cp)})`;
+
+  // particles
+  for (const q of parts) {
+    const lt = t - q.t0;
+    if (lt < 0 || lt > q.life) { q.el.style.opacity = 0; continue; }
+    const x = q.cx + q.vx * lt, y = q.cy + q.vy * lt + 900 * lt * lt;
+    q.el.style.transform = `translate(${x}px, ${y}px) rotate(${q.rot + lt * 200}deg) scale(${1 - lt / q.life * .5})`;
+    q.el.style.opacity = 1 - lt / q.life; q.el.style.zIndex = 70;
+  }
+
+  // quick white flash on the light scene cut
+  $("flash").style.opacity = Math.max(0, .5 - Math.abs(t - 15.3) * 3) + Math.max(0, .35 - Math.abs(t - 17.7) * 3);
+
+  drawCaption(t);
+}
+window.render = render; window.DURATION = T;
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]);
+if (location.search.includes("play")) { const t0 = performance.now(); const loop = () => { render(((performance.now() - t0) / 1000) % T); requestAnimationFrame(loop); }; loop(); }
+else render(0);
+</script>
+</body>
+</html>
