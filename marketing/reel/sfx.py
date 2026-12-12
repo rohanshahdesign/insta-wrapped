@@ -125,6 +125,9 @@ LIB = {
     "whoosh": whoosh(), "whoosh_big": whoosh(0.8, 200, 3000, 0.75), "click": click(), "tick": tick(),
     "pop": pop(), "sparkle": sparkle(), "lock": lock_click(), "chime": chime(), "suck": suck(), "thump": thump(),
 }
+# whooshes sat too loud under the voice: 40% of their earlier level
+for k in ("whoosh", "whoosh_big", "suck"):
+    LIB[k] = LIB[k] * 0.4
 for k, v in LIB.items():
     write(k, v)
 

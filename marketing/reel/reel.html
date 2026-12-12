@@ -15,8 +15,8 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; 
 #glowB { width: 900px; height: 900px; left: -300px; top: 1250px; background: #2a1408; opacity: .6; }
 #glowC { width: 820px; height: 820px; left: 130px; top: 760px; opacity: 0; }
 #arcs { position: absolute; inset: 0; }
-#scene { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 540px 1150px; }
-.card { position: absolute; left: 240px; top: 650px; width: 600px; height: 1067px; border-radius: 34px; overflow: hidden;
+#scene { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 540px 965px; }
+.card { position: absolute; left: 287px; top: 515px; width: 506px; height: 900px; border-radius: 30px; overflow: hidden;
   box-shadow: 0 40px 120px -30px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.06); will-change: transform; transform-origin: 50% 50%; }
 .card img { width: 100%; height: 100%; display: block; }
 .mini { position: absolute; width: 216px; height: 384px; border-radius: 16px; overflow: hidden; box-shadow: 0 24px 60px -20px rgba(0,0,0,.9); }
@@ -25,7 +25,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; 
   box-shadow: 0 18px 40px -12px rgba(0,0,0,.7); }
 .tile svg { width: 56%; height: 56%; }
 .p { position: absolute; left: 0; top: 0; }
-#caption { position: absolute; left: 0; right: 0; top: 250px; text-align: center; font-size: 78px; line-height: 1.12; letter-spacing: -0.02em; }
+#caption { position: absolute; left: 0; right: 0; top: 285px; text-align: center; font-size: 78px; line-height: 1.12; letter-spacing: -0.02em; }
 .cl { display: block; white-space: nowrap; }
 .w { font-variant-numeric: tabular-nums; display: inline-block; margin: 0 .13em; color: rgba(242,234,220,.42); font-weight: 480; position: relative; }
 .w.k { color: #fff7ea; font-weight: 720; }
@@ -35,12 +35,12 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; 
 .box i { position: absolute; width: 17px; height: 17px; border-radius: 50%; background: #fff; border: 3.5px solid #4a86ff; }
 .box i:nth-child(1) { left: -10px; top: -10px; }
 .box i:nth-child(2) { right: -10px; bottom: -10px; }
-#chip { position: absolute; left: 50%; top: 1790px; transform: translateX(-50%); padding: 22px 36px; border-radius: 999px; background: #ffcf6b; color: #1a1206;
+#chip { position: absolute; left: 50%; top: 1352px; transform: translateX(-50%); padding: 22px 36px; border-radius: 999px; background: #ffcf6b; color: #1a1206;
   font-family: "FS"; font-weight: 700; font-size: 38px; white-space: nowrap; opacity: 0; display: flex; align-items: center; gap: 14px; }
-#lock { position: absolute; left: 540px; top: 1660px; opacity: 0; }
+#lock { position: absolute; left: 540px; top: 1290px; opacity: 0; }
 #lock .badge { position: absolute; left: -66px; top: -66px; width: 132px; height: 132px; border-radius: 50%; background: #ffcf6b; display: grid; place-items: center;
   box-shadow: 0 0 0 14px rgba(255,207,107,.25), 0 20px 50px -10px rgba(120,80,0,.5); }
-#lock .note { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); white-space: nowrap; font-family: "FS"; font-weight: 650; font-size: 36px; color: #1d2230; }
+#lock .note { position: absolute; left: 50%; top: 80px; transform: translateX(-50%); white-space: nowrap; font-family: "FS"; font-weight: 650; font-size: 36px; color: #1d2230; }
 #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 </style>
 </head>
@@ -193,9 +193,9 @@ const SHOW = [
   ["09", 10.95, 13.85, "#c08a20"],
   ["10", 13.85, 17.9, "#ff9a6a"],
 ];
-burst(5.3, 540, 1050, "#ff4d2e", 22);
-burst(9.5, 540, 1050, "star", 20);
-burst(27.7, 540, 1100, "star", 26, 1100);
+burst(5.3, 540, 900, "#ff4d2e", 22);
+burst(9.5, 540, 900, "star", 20);
+burst(27.7, 540, 950, "star", 26, 1100);
 
 function cardTransform(t, tin, tout) {
   // enter from right in 3D, settle with a slow drift, leave back-left
@@ -234,7 +234,7 @@ function render(t) {
     let x = k.x0 + lt * 520, y = k.y0 - lt * 760;
     // wrap so the stream keeps flowing
     y = ((y + 400) % 2600 + 2600) % 2600 - 400;
-    x = lerp(x, 485, conv); y = lerp(y, 1150, conv);
+    x = lerp(x, 485, conv); y = lerp(y, 965, conv);
     const sc = s * (1 - conv);
     k.el.style.transform = `translate(${x}px, ${y}px) rotate(${k.rot + lt * k.spin}deg) scale(${sc})`;
     k.el.style.opacity = t < 0.05 ? 0 : (1 - prog(t, 3.45, .2)) * (0.35 + k.z * .65);
@@ -266,7 +266,7 @@ function render(t) {
     if (t < 17.95 || t > 22.3) continue;
     const el = cards[id];
     const spread = fin * (1 - fout);
-    el.style.transform = `translate3d(${j * 300 * spread}px, ${lerp(500, 0, fin) - 20 + Math.abs(j) * 70 * spread - fout * 200}px, ${-Math.abs(j) * 160}px) rotateZ(${j * 10 * spread}deg) rotateX(${lerp(30, 6, fin)}deg) rotateY(${Math.sin((t - 18) * 0.8) * 7}deg) scale(${.82 + (t - 18) * .012})`;
+    el.style.transform = `translate3d(${j * 300 * spread}px, ${lerp(500, 0, fin) - 20 + Math.abs(j) * 40 * spread - fout * 200}px, ${-Math.abs(j) * 160}px) rotateZ(${j * 10 * spread}deg) rotateX(${lerp(30, 6, fin)}deg) rotateY(${Math.sin((t - 18) * 0.8) * 7}deg) scale(${.84 + (t - 18) * .01})`;
     el.style.opacity = Math.min(prog(t, 18.0, .3), 1 - fout);
     el.style.filter = "none"; el.style.zIndex = j === 0 ? 40 : 30;
   }
@@ -281,10 +281,10 @@ function render(t) {
     const col = i % 4, row = Math.floor(i / 4);
     const delay = (col + row) * 0.06;
     const p = eOut(prog(t, 21.95 + delay, .7));
-    const x = 540 - 108 + (col - 1.5) * 250, y = 1180 - 192 + (row - 1) * 420;
-    const lift = wIn * 260;
+    const x = 540 - 108 + (col - 1.5) * 225, y = 1000 - 192 + (row - 1) * 325;
+    const lift = wIn * 60;
     el.style.left = "0px"; el.style.top = "0px";
-    el.style.transform = `translate3d(${x}px, ${y - lift + (1 - p) * 700}px, ${(1 - p) * -600 - wOut * 800}px) rotateX(${38 - wIn * 10}deg) rotateZ(${-14 + wIn * 4}deg) rotateY(${(1 - p) * 30}deg)`;
+    el.style.transform = `translate3d(${x}px, ${y - lift + (1 - p) * 700}px, ${(1 - p) * -600 - wOut * 800}px) rotateX(${38 - wIn * 10}deg) rotateZ(${-14 + wIn * 4}deg) rotateY(${(1 - p) * 30}deg) scale(.8)`;
     el.style.opacity = p * (1 - wOut);
     el.style.zIndex = 50;
   });
@@ -293,7 +293,7 @@ function render(t) {
   const r = cards["12"];
   if (t >= 25.0) {
     const p = eBack(prog(t, 25.15, .7));
-    r.style.transform = `translate3d(0, ${-(t - 25.15) * 5 - 40}px, 0) rotateX(${lerp(40, 4, eOut(prog(t, 25.15, .9)))}deg) rotateY(${Math.sin((t - 25) * 1.1) * 4}deg) scale(${lerp(.3, .92, p)})`;
+    r.style.transform = `translate3d(0, ${-(t - 25.15) * 5 - 50}px, 0) rotateX(${lerp(40, 4, eOut(prog(t, 25.15, .9)))}deg) rotateY(${Math.sin((t - 25) * 1.1) * 4}deg) scale(${lerp(.3, .9, p)})`;
     r.style.opacity = prog(t, 25.15, .2); r.style.filter = "none"; r.style.zIndex = 60;
   }
   const chip = $("chip");
