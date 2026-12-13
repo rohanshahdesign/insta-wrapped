@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+@font-face { font-family: "FD"; src: url(fonts/funnel-display-latin-wght-normal.woff2) format("woff2"); font-weight: 300 800; }
+@font-face { font-family: "FS"; src: url(fonts/funnel-sans-latin-wght-normal.woff2) format("woff2"); font-weight: 300 800; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #0b0908; font-family: "FS", "Noto Color Emoji", sans-serif; color: #f2eadc; }
+.layer { position: absolute; inset: 0; }
+#bg img { position: absolute; inset: -80px; width: calc(100% + 160px); height: calc(100% + 160px); object-fit: cover; filter: blur(46px) brightness(.5) saturate(1.2); display: none; }
+#warm { background: radial-gradient(900px 700px at 80% 10%, rgba(90,45,15,.75), transparent 70%), radial-gradient(800px 700px at 10% 90%, rgba(50,25,10,.7), transparent 70%); opacity: 0; }
+/* hook card */
+#hcard { position: absolute; left: 230px; top: 470px; width: 620px; height: 1102px; border-radius: 32px; overflow: hidden; box-shadow: 0 40px 120px -20px rgba(0,0,0,.8); }
+#hcard img { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+/* phone */
+#phone { position: absolute; left: 306px; top: 462px; width: 468px; height: 962px; border-radius: 62px; background: #070708; padding: 14px;
+  box-shadow: 0 0 0 2px rgba(255,255,255,.12), 0 50px 120px -30px rgba(0,0,0,.9); opacity: 0; }
+#screen { position: relative; width: 440px; height: 934px; border-radius: 50px; overflow: hidden; background: #0c1014; }
+.scr { position: absolute; inset: 0; will-change: transform; }
+.scr img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.mark { position: absolute; border-radius: 12px; box-shadow: 0 0 0 3px #ffcf6b, 0 0 0 9px rgba(255,207,107,.25); opacity: 0; }
+.tap { position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%; background: rgba(255,255,255,.55); border: 3px solid #fff; opacity: 0; }
+#island { position: absolute; left: 50%; top: 14px; width: 120px; height: 34px; margin-left: -60px; border-radius: 20px; background: #000; z-index: 9; }
+#plane { position: absolute; left: 50%; top: 66px; transform: translateX(-50%); z-index: 9; background: #ff9f0a; color: #1a0e00; font-weight: 800; font-size: 22px; padding: 8px 16px; border-radius: 99px; opacity: 0; white-space: nowrap; }
+/* captions */
+#cap { position: absolute; left: 60px; right: 60px; top: 285px; text-align: center; z-index: 30; }
+.cl { display: inline-block; background: #fff; color: #0b0b0b; font-weight: 750; font-size: 46px; line-height: 1.18; padding: 10px 24px 12px; border-radius: 18px; margin: 0 0 8px; box-shadow: 0 12px 34px -10px rgba(0,0,0,.6); }
+.cl.y { background: #ffcf6b; color: #1a1206; }
+/* hook big number */
+#big { position: absolute; left: 0; right: 0; top: 640px; text-align: center; font-family: "FD"; font-weight: 800; font-size: 240px; letter-spacing: -.05em; line-height: .9; text-shadow: 0 10px 60px rgba(0,0,0,.6); opacity: 0; z-index: 20; }
+#big small { display: block; font-size: 110px; color: #ffcf6b; letter-spacing: -.03em; }
+/* zip */
+#zip { position: absolute; width: 150px; height: 186px; border-radius: 22px; background: #f2eadc; color: #1a1206; display: grid; place-items: center; font-weight: 800; font-size: 34px;
+  box-shadow: 0 30px 60px -15px rgba(0,0,0,.8); opacity: 0; z-index: 25; }
+#zip::before { content: ""; position: absolute; left: 50%; top: 14px; width: 10px; height: 70px; margin-left: -5px; background: repeating-linear-gradient(#1a1206 0 8px, transparent 8px 14px); }
+/* security diagram */
+#server { position: absolute; left: 790px; top: 560px; width: 200px; text-align: center; opacity: 0; z-index: 12; }
+#server .box { width: 150px; height: 150px; margin: 0 auto; border-radius: 34px; background: #1d1a17; display: grid; place-items: center; box-shadow: inset 0 0 0 2px rgba(242,234,220,.15); }
+#server .lbl { margin-top: 16px; font-weight: 700; font-size: 30px; color: rgba(242,234,220,.75); }
+#wire { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 11; opacity: 0; }
+#xmark { position: absolute; left: 650px; top: 660px; width: 110px; height: 110px; border-radius: 50%; background: #ff3b30; display: grid; place-items: center; z-index: 13; opacity: 0; box-shadow: 0 0 0 12px rgba(255,59,48,.2); }
+.chips { position: absolute; left: 600px; right: 20px; top: 860px; text-align: left; z-index: 22; }
+.chip { display: inline-flex; align-items: center; gap: 10px; background: #ffcf6b; color: #1a1206; font-weight: 800; font-size: 34px; padding: 14px 24px; border-radius: 99px; margin: 6px; opacity: 0; }
+#onphone { position: absolute; left: 50%; top: 1440px; }
+#flash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 40; pointer-events: none; }
+#end { position: absolute; inset: 0; z-index: 35; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg" class="layer"></div>
+  <div id="warm" class="layer"></div>
+  <div id="hcard"></div>
+  <div id="big">261<small>hours</small></div>
+  <svg id="wire" viewBox="0 0 1080 1920"><path id="wpath" d="M 590 800 C 680 760, 760 700, 860 650" stroke="#ffcf6b" stroke-width="8" stroke-dasharray="18 16" fill="none" stroke-linecap="round"/></svg>
+  <div id="server"><div class="box"><svg width="76" height="76" viewBox="0 0 24 24" fill="none" stroke="#f2eadc" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="3.5" width="16" height="7" rx="2"/><rect x="4" y="13.5" width="16" height="7" rx="2"/><path d="M8 7h.01M8 17h.01"/></svg></div><div class="lbl">Our servers</div></div>
+  <div id="xmark"><svg width="56" height="56" viewBox="0 0 24 24" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
+  <div id="phone"><div id="screen"><div id="island"></div><div id="plane">✈︎ Airplane mode</div></div></div>
+  <div id="zip">.ZIP</div>
+  <div class="chips" id="chips">
+    <span class="chip">🚫 No server</span><br><span class="chip">🔑 No login</span><br><span class="chip">🙈 We never see it</span>
+  </div>
+  <div id="cap"></div>
+  <div id="end"></div>
+  <div id="flash"></div>
+</div>
+<script>
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, d) => clamp((t - a) / d);
+const eOut = (p) => 1 - Math.pow(1 - p, 3);
+const eIO = (p) => (p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const eBack = (p) => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+const lerp = (a, b, p) => a + (b - a) * p;
+const $ = (id) => document.getElementById(id);
+
+// ── voiceover lines: start times are estimates until the real audio arrives (then only this table changes)
+const V = [
+  { id: "l1", t: 0.0,  cap: ["Instagram never gave you a Wrapped.", "So I built one."] },
+  { id: "l2", t: 3.8,  cap: ["Your likes, your inner circle,", "your doomscrolls, your personality."] },
+  { id: "l3", t: 8.6,  cap: ["Here's how 👇", "Profile menu → Meta Account"] },
+  { id: "l4", t: 12.4, cap: ["Your information and permissions", "→ Export your information"] },
+  { id: "l5", t: 16.2, cap: ["Create export → Export to device", "*Format: JSON"] },
+  { id: "l6", t: 21.0, cap: ["When it's ready, download the ZIP"] },
+  { id: "l7", t: 23.3, cap: ["and drop it on Insta Wrapped"] },
+  { id: "l8", t: 25.8, cap: ["*\"But is my data safe?\""] },
+  { id: "l9", t: 28.0, cap: ["Your file never leaves your phone.", "It's read inside your browser."] },
+  { id: "l10", t: 32.4, cap: ["No server. No login.", "We never see your data."] },
+  { id: "l11", t: 35.8, cap: ["Turn on airplane mode.", "*It still works ✈️"] },
+  { id: "l12", t: 40.8, cap: ["*Link in bio.", "Go see your year."] },
+];
+const T = 43.6;
+window.DURATION = T;
+const at = (id) => V.find((v) => v.id === id).t;
+const next = (id) => { const i = V.findIndex((v) => v.id === id); return i + 1 < V.length ? V[i + 1].t : T; };
+
+// ── captions
+const cap = $("cap"); let curCap = -1;
+function drawCap(t) {
+  let i = -1; V.forEach((v, j) => { if (t >= v.t) i = j; });
+  if (i !== curCap) {
+    curCap = i; cap.innerHTML = "";
+    if (i >= 0) V[i].cap.forEach((line) => {
+      const y = line.startsWith("*"); const d = document.createElement("div");
+      d.innerHTML = `<span class="cl${y ? " y" : ""}">${y ? line.slice(1) : line}</span>`; cap.appendChild(d);
+    });
+  }
+  if (i < 0) return;
+  const lt = t - V[i].t;
+  [...cap.children].forEach((d, k) => {
+    const p = eBack(prog(lt, k * 0.12, 0.25));
+    d.style.opacity = prog(lt, k * 0.12, 0.06);
+    d.style.transform = `scale(${0.7 + 0.3 * p}) rotate(${(k % 2 ? 1 : -1) * 1.2}deg)`;
+  });
+}
+
+// ── hook cards
+const HOOK = ["10", "02", "04", "06", "09", "08", "12"];
+const hc = {}, hb = {};
+for (const id of HOOK) {
+  const a = document.createElement("img"); a.src = `cards/c${id}.png`; $("hcard").appendChild(a); hc[id] = a;
+  const b = document.createElement("img"); b.src = `cards/c${id}.png`; $("bg").appendChild(b); hb[id] = b;
+}
+let shownH = "";
+function showHook(id) {
+  if (shownH === id) return;
+  if (shownH) { hc[shownH].style.display = "none"; hb[shownH].style.display = "none"; }
+  shownH = id; if (id) { hc[id].style.display = "block"; hb[id].style.display = "block"; }
+}
+
+// ── phone screens: [image, marks (percent), tap index]
+const SCR = {
+  s1: { src: "shots/android-1-settings.webp", marks: [[3.4, 16.6, 93.2, 7.2]] },
+  s2: { src: "shots/android-2-meta-account.webp", marks: [[3.4, 48.4, 93.2, 5.7]] },
+  s3: { src: "shots/android-3-your-information.webp", marks: [[3.4, 23.5, 93.2, 5.4]] },
+  s4: { src: "shots/android-4-export-your-information.webp", marks: [[3.4, 19.1, 93.2, 5.1]] },
+  s5: { src: "shots/android-5-confirm-export.webp", marks: [[3.4, 50.6, 93.2, 6.3], [3.4, 57.2, 93.2, 6.5], [3.4, 64.0, 93.2, 6.7], [3.4, 91.6, 93.2, 4.0]] },
+  s6: { src: "shots/android-4-export-your-information.webp", marks: [[10.4, 56.3, 41.6, 4.2]] },
+  w1: { src: "ui/upload.png", marks: [] },
+  w2: { src: "ui/coverage.png", marks: [] },
+  w3: { src: "ui/story.png", marks: [] },
+  d1: { src: "demo/c01.png", marks: [] }, d4: { src: "demo/c04.png", marks: [] }, d9: { src: "demo/c09.png", marks: [] }, d12: { src: "demo/c12.png", marks: [] },
+};
+for (const [k, s] of Object.entries(SCR)) {
+  const el = document.createElement("div"); el.className = "scr"; el.style.display = "none";
+  el.innerHTML = `<img src="${s.src}">` + s.marks.map((m) => `<span class="mark" style="left:${m[0]}%;top:${m[1]}%;width:${m[2]}%;height:${m[3]}%"></span>`).join("") + '<span class="tap"></span>';
+  $("screen").insertBefore(el, $("island")); s.el = el;
+}
+// screen schedule: [key, start, marks shown at (rel), tap at (rel) on mark index]
+const L = (id, d = 0) => at(id) + d;
+const SCHED = () => [
+  ["s1", L("l3", 0.3), [1.4], [2.6, 0]],
+  ["s2", L("l4", 0.0), [0.5], [1.3, 0]],
+  ["s3", L("l4", 1.8), [0.4], [1.2, 0]],
+  ["s4", L("l5", 0.0), [0.3], [1.0, 0]],
+  ["s5", L("l5", 1.6), [0.6, 1.4, 2.0, 2.5], [3.0, 3]],
+  ["s6", L("l6", 0.0), [0.4], [1.4, 0]],
+  ["w1", L("l7", 0.0), [], null],
+  ["w2", L("l7", 1.5), [], null],
+  ["w3", L("l8", -0.3), [], null],
+  ["d1", L("l11", 0.6), [], null], ["d4", L("l11", 1.8), [], null], ["d9", L("l11", 3.0), [], null], ["d12", L("l11", 4.2), [], null],
+];
+function drawScreens(t) {
+  const sch = SCHED();
+  let cur = -1; sch.forEach((s, i) => { if (t >= s[1]) cur = i; });
+  sch.forEach((s, i) => {
+    const el = SCR[s[0]].el;
+    if (i !== cur && i !== cur - 1) { el.style.display = "none"; return; }
+    el.style.display = "block";
+    const enterP = eIO(prog(t, s[1], 0.35));
+    if (i === cur) el.style.transform = `translateX(${(1 - enterP) * 100}%)`, el.style.zIndex = 2;
+    else { const np = eIO(prog(t, sch[cur][1], 0.35)); el.style.transform = `translateX(${-np * 30}%)`; el.style.zIndex = 1; el.style.filter = `brightness(${1 - np * .4})`; }
+    if (i === cur) el.style.filter = "none";
+    // marks + tap
+    const marks = el.querySelectorAll(".mark");
+    marks.forEach((m, k) => { const p = eBack(prog(t, s[1] + (s[2][k] ?? 99), 0.3)); m.style.opacity = prog(t, s[1] + (s[2][k] ?? 99), .1); m.style.transform = `scale(${0.85 + 0.15 * p})`; });
+    const tap = el.querySelector(".tap");
+    if (s[3]) {
+      const [rel, mi] = s[3]; const m = SCR[s[0]].marks[mi];
+      tap.style.left = `${m[0] + m[2] * 0.5}%`; tap.style.top = `${m[1] + m[3] / 2}%`;
+      const tp = prog(t, s[1] + rel, 0.45);
+      tap.style.opacity = tp > 0 && tp < 1 ? (1 - tp) : 0; tap.style.transform = `scale(${0.5 + tp * 1.2})`;
+    } else tap.style.opacity = 0;
+  });
+}
+
+function render(t) {
+  drawCap(t);
+  const hookEnd = at("l3") - 0.15;
+  const inHook = t < hookEnd;
+  // hook: big number first (frame 0 is the thumbnail), then fast cards
+  const bigOn = t < 1.6;
+  $("big").style.opacity = bigOn ? 1 : 0;
+  $("big").style.transform = `scale(${1 + t * .03})`;
+  const hcard = $("hcard");
+  if (inHook) {
+    const n = HOOK.length; const step = (hookEnd - 1.6) / (n - 1);
+    const idx = t < 1.6 ? 0 : Math.min(n - 1, 1 + Math.floor((t - 1.6) / step));
+    showHook(HOOK[idx]);
+    const lt = t < 1.6 ? t : (t - 1.6) - (idx - 1) * step;
+    const punch = eOut(prog(lt, 0, .22));
+    hcard.style.opacity = 1;
+    hcard.style.filter = t < 1.6 ? "blur(18px) brightness(.45)" : "none";
+    hcard.style.transform = `scale(${t < 1.6 ? 1.04 : 1.07 - .07 * punch}) rotate(${(1 - punch) * (idx % 2 ? 1.2 : -1.2)}deg)`;
+    $("bg").style.opacity = 1;
+  } else {
+    const out = eIO(prog(t, hookEnd, .4));
+    hcard.style.opacity = 1 - out; hcard.style.transform = `scale(${1 - out * .2}) translateY(${out * -80}px)`;
+    $("bg").style.opacity = 1 - out;
+  }
+  $("warm").style.opacity = inHook ? 0 : eIO(prog(t, hookEnd, .5));
+
+  // phone: in for the how-to, shifts left for the security diagram
+  const ph = $("phone");
+  const pin = eBack(prog(t, hookEnd + 0.1, .6));
+  const sec = eIO(prog(t, at("l9") - 0.2, .6)), secBack = eIO(prog(t, at("l11"), .6));
+  const shift = sec * (1 - secBack);
+  ph.style.opacity = t < hookEnd ? 0 : prog(t, hookEnd + 0.1, .15) * (1 - prog(t, at("l12") + 0.2, .3));
+  ph.style.transform = `translateY(${(1 - pin) * 500}px) translateX(${-shift * 200}px) scale(${1 - shift * .08}) rotate(${(1 - pin) * 6}deg)`;
+  drawScreens(t);
+
+  // zip flies in from the download into the drop zone
+  const z = $("zip");
+  const zIn = prog(t, at("l6") + 1.6, .5), zDrop = eIO(prog(t, at("l7") + 0.2, .8));
+  const show = t >= at("l6") + 1.6 && t < at("l7") + 1.2;
+  z.style.opacity = show ? Math.min(prog(t, at("l6") + 1.6, .15), 1 - prog(t, at("l7") + 0.9, .2)) : 0;
+  const zx = lerp(800, 465, zDrop), zy = lerp(330 + (1 - eBack(zIn)) * -200, 760, zDrop);
+  z.style.transform = `translate(${zx}px, ${zy}px) rotate(${lerp(14, 0, zDrop)}deg) scale(${lerp(1, .55, zDrop)})`;
+
+  // security diagram
+  const sOn = Math.min(prog(t, at("l9") + .3, .4), 1 - prog(t, at("l11") - .2, .3));
+  $("server").style.opacity = sOn; $("server").style.transform = `translateY(${(1 - eOut(prog(t, at("l9") + .3, .5))) * 40}px)`;
+  $("wire").style.opacity = sOn;
+  const xp = eBack(prog(t, at("l9") + 1.4, .4));
+  $("xmark").style.opacity = sOn * prog(t, at("l9") + 1.4, .1);
+  $("xmark").style.transform = `scale(${xp})`;
+  $("wpath").setAttribute("stroke", t > at("l9") + 1.4 ? "#ff3b30" : "#ffcf6b");
+  $("wpath").style.strokeDashoffset = -t * 60;
+  // chips
+  [...document.querySelectorAll(".chip")].forEach((c, k) => {
+    const s0 = at("l10") + k * 0.7;
+    const p = eBack(prog(t, s0, .35));
+    c.style.opacity = Math.min(prog(t, s0, .1), 1 - prog(t, at("l11") - .1, .3));
+    c.style.transform = `scale(${0.6 + .4 * p})`;
+  });
+  // airplane mode badge
+  const ap = eBack(prog(t, at("l11") + 1.2, .4));
+  $("plane").style.opacity = t > at("l11") + 1.2 && t < at("l12") ? 1 : 0;
+  $("plane").style.transform = `translateX(-50%) scale(${ap})`;
+
+  // end: receipt card big
+  const e = $("end");
+  if (!e.dataset.b) { e.dataset.b = 1; e.innerHTML = `<div style="position:absolute;left:260px;top:520px;width:560px;height:996px;border-radius:30px;overflow:hidden;box-shadow:0 40px 120px -20px rgba(0,0,0,.85)"><img src="cards/c12.png" style="width:100%;height:100%"></div>`; }
+  const ep = eBack(prog(t, at("l12") + .2, .6));
+  e.style.opacity = prog(t, at("l12") + .2, .2);
+  e.firstChild.style.transform = `scale(${0.5 + .5 * ep}) rotate(${(1 - ep) * -6}deg)`;
+
+  // flash on the hook cut
+  $("flash").style.opacity = Math.max(0, .6 - Math.abs(t - 1.6) * 6);
+}
+window.render = render;
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]);
+if (location.search.includes("play")) { const t0 = performance.now(); const loop = () => { render(((performance.now() - t0) / 1000) % T); requestAnimationFrame(loop); }; loop(); }
+else render(0);
+</script>
+</body>
+</html>
