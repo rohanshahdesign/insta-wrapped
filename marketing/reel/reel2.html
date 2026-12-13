@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+@font-face { font-family: "FD"; src: url(fonts/funnel-display-latin-wght-normal.woff2) format("woff2"); font-weight: 300 800; }
+@font-face { font-family: "FS"; src: url(fonts/funnel-sans-latin-wght-normal.woff2) format("woff2"); font-weight: 300 800; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; font-family: "FS", "Noto Color Emoji", sans-serif; }
+#bg { position: absolute; inset: -80px; filter: blur(46px) brightness(.55) saturate(1.2); }
+#bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+#card img { display: none; }
+#card { position: absolute; left: 214px; top: 272px; width: 652px; height: 1159px; border-radius: 34px; overflow: hidden;
+  box-shadow: 0 40px 120px -20px rgba(0,0,0,.8); transform-origin: 50% 50%; }
+#card img { position: absolute; inset: 0; width: 100%; height: 100%; }
+#bars { position: absolute; left: 236px; top: 288px; width: 608px; display: flex; gap: 6px; z-index: 5; }
+#bars i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.35); overflow: hidden; position: relative; }
+#bars i b { position: absolute; inset: 0; background: #fff; transform-origin: 0 50%; }
+.lbl { position: absolute; left: 50%; white-space: nowrap; transform-origin: 50% 50%; z-index: 6; }
+.box { display: inline-block; background: #fff; color: #0b0b0b; font-weight: 750; font-size: 54px; line-height: 1.15; padding: 14px 30px 16px; border-radius: 22px;
+  box-shadow: 0 14px 40px -10px rgba(0,0,0,.6); letter-spacing: -0.01em; }
+.box.dark { background: #111; color: #fff; }
+.box.y { background: #ffcf6b; color: #1a1206; }
+#hook { position: absolute; inset: 0; z-index: 8; }
+#big { position: absolute; left: 0; right: 0; top: 700px; text-align: center; font-family: "FD"; font-weight: 800; color: #fff; font-size: 250px; letter-spacing: -0.05em; line-height: .9;
+  text-shadow: 0 10px 60px rgba(0,0,0,.6); }
+#big small { display: block; font-size: 120px; letter-spacing: -0.03em; margin-top: 6px; color: #ffcf6b; }
+#flash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 20; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg"></div>
+  <div id="card"></div>
+  <div id="bars"></div>
+  <div id="lbls"></div>
+  <div id="hook">
+    <div class="lbl" id="h1" style="top:520px"><span class="box">I spent</span></div>
+    <div id="big">261<small>hours</small></div>
+    <div class="lbl" id="h2" style="top:1120px"><span class="box">on Instagram this year 💀</span></div>
+  </div>
+  <div id="flash"></div>
+</div>
+<script>
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, d) => clamp((t - a) / d);
+const eOut = (p) => 1 - Math.pow(1 - p, 3);
+const eBack = (p) => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+const $ = (id) => document.getElementById(id);
+
+const HOOK_END = 1.6, STEP = 0.68;
+const CARDS = [
+  ["01", ["someone finally made", "Instagram Wrapped 👀"]],
+  ["02", ["11,830 likes 😳"]],
+  ["03", ["November was crazy"]],
+  ["04", ["my inner circle 🫣"]],
+  ["05", ["127 saves I'll never open"]],
+  ["06", ["Social Butterfly?? me??"]],
+  ["07", ["most alive at 10 AM"]],
+  ["08", ["696 Reels in 8 days 💀"]],
+  ["09", ["41 min a day. on Reels."]],
+  ["10", ["15,694 minutes. help."]],
+  ["11", ["first like of 2026: 1:08 AM"]],
+  ["12", ["the receipt 🧾"]],
+];
+const END = HOOK_END + CARDS.length * STEP;   // 9.76
+const T = END + 1.9;                           // outro, then it loops
+window.DURATION = T;
+window.CUTS = [HOOK_END, ...CARDS.map((_, i) => HOOK_END + i * STEP).slice(1), END];
+
+// progress bars
+for (let i = 0; i < CARDS.length; i++) $("bars").insertAdjacentHTML("beforeend", "<i><b></b></i>");
+const bars = [...document.querySelectorAll("#bars b")];
+
+// labels
+const L = $("lbls");
+const labels = CARDS.map(([, lines], i) => {
+  const el = document.createElement("div");
+  el.className = "lbl"; el.style.top = "1180px";
+  el.innerHTML = lines.map((l, j) => `<div style="text-align:center;margin-top:${j ? 10 : 0}px"><span class="box${i === 9 ? " y" : ""}">${l}</span></div>`).join("");
+  L.appendChild(el); return el;
+});
+const outro = document.createElement("div");
+outro.className = "lbl"; outro.style.top = "560px";
+outro.innerHTML = `<div style="text-align:center"><span class="box y" style="font-size:96px;padding:22px 46px;border-radius:30px">get yours 👇</span></div>
+  <div style="text-align:center;margin-top:26px"><span class="box">free · no login</span></div>
+  <div style="text-align:center;margin-top:14px"><span class="box">nothing gets uploaded</span></div>
+  <div style="text-align:center;margin-top:44px"><span class="box dark" style="font-size:64px">link in bio 🔗</span></div>`;
+L.appendChild(outro);
+
+const imgs = {}, bgs = {};
+for (const [id] of CARDS) {
+  const im = document.createElement("img"); im.src = `cards/c${id}.png`; im.style.display = "none"; $("card").appendChild(im); imgs[id] = im;
+  const bi = document.createElement("img"); bi.src = `cards/c${id}.png`; bi.style.display = "none"; $("bg").appendChild(bi); bgs[id] = bi;
+}
+let shown = "";
+function setCard(id) {
+  if (shown === id) return;
+  if (shown) { imgs[shown].style.display = "none"; bgs[shown].style.display = "none"; }
+  shown = id; imgs[id].style.display = "block"; bgs[id].style.display = "block";
+}
+
+function render(t) {
+  const inHook = t < HOOK_END, inOutro = t >= END;
+  const idx = inHook ? -1 : inOutro ? CARDS.length - 1 : Math.floor((t - HOOK_END) / STEP);
+  const cardId = inHook ? "10" : CARDS[idx][0];
+  setCard(cardId);
+  const card = $("card");
+
+  // hook: visible from frame 0 (first frame is the thumbnail), slow push-in, card blurred behind
+  $("hook").style.display = inHook ? "block" : "none";
+  if (inHook) {
+    const z = 1 + t * 0.03;
+    $("big").style.transform = `scale(${z + 0.06 * Math.exp(-t * 9)})`;
+    $("h1").style.transform = `translateX(-50%) rotate(-3deg) scale(${z})`;
+    $("h2").style.transform = `translateX(-50%) rotate(2deg) scale(${z})`;
+    card.style.filter = "blur(18px) brightness(.45)";
+    card.style.transform = `scale(${1.04 + t * 0.02})`;
+  } else {
+    card.style.filter = "none";
+    const lt = inOutro ? t - END + STEP : (t - HOOK_END) - idx * STEP;
+    const punch = eOut(prog(lt, 0, 0.22));
+    card.style.transform = `scale(${1.07 - 0.07 * punch + lt * 0.015}) rotate(${(1 - punch) * (idx % 2 ? 1.2 : -1.2)}deg)`;
+  }
+  if (inOutro) {
+    const p = eOut(prog(t, END, 0.35));
+    card.style.filter = `blur(${p * 16}px) brightness(${1 - p * .55})`;
+  }
+
+  // progress bars
+  bars.forEach((b, i) => {
+    let f = 0;
+    if (!inHook) f = i < idx ? 1 : i === idx ? (inOutro ? 1 : prog(t - HOOK_END - i * STEP, 0, STEP)) : 0;
+    b.style.transform = `scaleX(${f})`;
+  });
+  $("bars").style.opacity = inHook || inOutro ? 0 : 1;
+
+  // labels pop in a beat after each cut
+  labels.forEach((el, i) => {
+    const on = !inHook && !inOutro && i === idx;
+    if (!on) { el.style.opacity = 0; return; }
+    const lt = t - HOOK_END - i * STEP;
+    const p = eBack(prog(lt, 0.05, 0.22));
+    el.style.opacity = prog(lt, 0.05, 0.06);
+    el.style.transform = `translateX(-50%) rotate(${i % 2 ? 2 : -2}deg) scale(${0.6 + 0.4 * p})`;
+  });
+  const op = eBack(prog(t, END + 0.15, 0.3));
+  outro.style.opacity = inOutro ? prog(t, END + 0.15, 0.08) : 0;
+  outro.style.transform = `translateX(-50%) scale(${0.7 + 0.3 * op})`;
+
+  // flash on the hook cut
+  $("flash").style.opacity = Math.max(0, 0.7 - Math.abs(t - HOOK_END) * 7);
+}
+window.render = render;
+window.ready = Promise.all([document.fonts.ready, ...Object.values(imgs).map((i) => i.decode().catch(() => {}))]);
+if (location.search.includes("play")) { const t0 = performance.now(); const loop = () => { render(((performance.now() - t0) / 1000) % T); requestAnimationFrame(loop); }; loop(); }
+else render(0);
+</script>
+</body>
+</html>

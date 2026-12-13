@@ -1,0 +1,99 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face { font-family: "FD"; src: url(fonts/funnel-display-latin-wght-normal.woff2) format("woff2"); font-weight: 300 800; }
+@font-face { font-family: "FS"; src: url(fonts/funnel-sans-latin-wght-normal.woff2) format("woff2"); font-weight: 300 800; }
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1270px;height:760px;overflow:hidden;background:#0b0908;color:#f2eadc;font-family:"FS",sans-serif}
+.s{position:absolute;inset:0;display:none;overflow:hidden}
+.glow{position:absolute;border-radius:50%;filter:blur(110px)}
+.k{font-family:"FD";font-weight:760;letter-spacing:-.035em;line-height:.98}
+.serif{color:#ffcf6b;font-weight:420}
+.eb{font-size:17px;color:#ffcf6b;letter-spacing:.04em;font-weight:650;text-transform:uppercase}
+.p{color:rgba(242,234,220,.72);font-size:21px;line-height:1.5}
+.c{position:absolute;border-radius:20px;overflow:hidden;box-shadow:0 30px 70px -20px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.06)}
+.c img{width:100%;height:100%;display:block}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:rgba(255,207,107,.13);color:#ffcf6b;font-weight:650;font-size:16px;margin:0 8px 8px 0}
+.logo{display:flex;align-items:center;gap:10px;font-family:"FD";font-weight:700;font-size:22px}
+.logo i{width:26px;height:26px;border-radius:50%;border:6px solid #ffcf6b}
+.step{background:rgba(242,234,220,.05);border-radius:24px;padding:30px 28px;width:340px;box-shadow:inset 0 0 0 1px rgba(242,234,220,.08)}
+.step b{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#ffcf6b;color:#1a1206;font-size:20px;font-weight:800;margin-bottom:22px}
+.step h3{font-family:"FD";font-size:27px;letter-spacing:-.02em;margin-bottom:10px}
+.step p{color:rgba(242,234,220,.65);font-size:17px;line-height:1.5}
+</style></head><body>
+
+<!-- 1 hero -->
+<div class="s" id="s1">
+  <div class="glow" style="width:700px;height:700px;left:620px;top:-200px;background:#5a3fd0;opacity:.55"></div>
+  <div class="glow" style="width:520px;height:520px;left:820px;top:380px;background:#ff4d2e;opacity:.35"></div>
+  <div style="position:absolute;left:70px;top:70px"><div class="logo"><i></i>Insta wrapped</div></div>
+  <div style="position:absolute;left:70px;top:180px;width:560px">
+    <div class="k" style="font-size:76px">Your Instagram year,<br><span class="serif">wrapped.</span></div>
+    <p class="p" style="margin:26px 0 30px">Twelve story cards from your own Instagram data: your top people, Reels, doomscrolls and personality.</p>
+    <span class="chip">Free</span><span class="chip">No login</span><span class="chip">Nothing uploaded</span>
+  </div>
+  <div class="c" style="width:250px;height:444px;left:700px;top:190px;transform:rotate(-9deg)"><img src="demo/c04.png"></div>
+  <div class="c" style="width:250px;height:444px;left:930px;top:180px;transform:rotate(8deg)"><img src="demo/c12.png"></div>
+  <div class="c" style="width:280px;height:498px;left:800px;top:140px;z-index:2"><img src="demo/c01.png"></div>
+</div>
+
+<!-- 2 twelve cards -->
+<div class="s" id="s2">
+  <div class="glow" style="width:800px;height:500px;left:240px;top:-260px;background:#4a2610;opacity:.8"></div>
+  <div style="position:absolute;left:0;right:0;top:50px;text-align:center">
+    <div class="eb">12 cards</div>
+    <div class="k" style="font-size:52px;margin-top:12px">Everything Instagram <span class="serif">never shows you.</span></div>
+  </div>
+  <div id="grid" style="position:absolute;left:147px;right:147px;top:178px;display:grid;grid-template-columns:repeat(6,1fr);gap:14px"></div>
+</div>
+
+<!-- 3 privacy -->
+<div class="s" id="s3">
+  <div class="glow" style="width:620px;height:620px;left:-160px;top:220px;background:#2f2bff;opacity:.35"></div>
+  <div style="position:absolute;left:90px;top:110px;width:600px">
+    <div class="eb">Private by design</div>
+    <div class="k" style="font-size:64px;margin:16px 0 34px">Your data never<br><span class="serif">leaves your device.</span></div>
+    <div class="p" style="display:grid;gap:18px">
+      <div>🔒&nbsp; The ZIP is read inside your browser. There is no server.</div>
+      <div>📵&nbsp; No Instagram login, no password, no account.</div>
+      <div>💬&nbsp; Chats are only counted, never read.</div>
+      <div>🖼️&nbsp; Photos and videos in the file are skipped.</div>
+    </div>
+  </div>
+  <div class="c" style="width:300px;height:533px;left:830px;top:115px;transform:rotate(4deg)"><img src="demo/c12.png"></div>
+</div>
+
+<!-- 4 how it works -->
+<div class="s" id="s4">
+  <div class="glow" style="width:900px;height:500px;left:180px;top:420px;background:#4a2610;opacity:.7"></div>
+  <div style="position:absolute;left:0;right:0;top:80px;text-align:center">
+    <div class="eb">How it works</div>
+    <div class="k" style="font-size:56px;margin-top:12px">Three steps. <span class="serif">Two minutes.</span></div>
+  </div>
+  <div style="position:absolute;left:0;right:0;top:300px;display:flex;justify-content:center;gap:28px">
+    <div class="step"><b>1</b><h3>Ask Instagram for your data</h3><p>Accounts Center → Export your information. Pick JSON. It's free.</p></div>
+    <div class="step"><b>2</b><h3>Drop the ZIP in</h3><p>Read in your browser in seconds. Even multi-GB exports.</p></div>
+    <div class="step"><b>3</b><h3>Share your cards</h3><p>Story-sized images, with usernames hidden if you like.</p></div>
+  </div>
+</div>
+
+<!-- 5 numbers -->
+<div class="s" id="s5">
+  <div class="glow" style="width:600px;height:600px;left:600px;top:-120px;background:#c08a20;opacity:.35"></div>
+  <div style="position:absolute;left:70px;top:150px;width:470px">
+    <div class="eb">The numbers</div>
+    <div class="k" style="font-size:58px;margin:14px 0 24px">How much did you <span class="serif">really scroll?</span></div>
+    <p class="p">Reels watched, longest binge, late-night sessions and an estimate of your total time on Instagram, worked out from the timestamps in your own file.</p>
+  </div>
+  <div class="c" style="width:250px;height:444px;left:600px;top:158px"><img src="demo/c08.png"></div>
+  <div class="c" style="width:250px;height:444px;left:870px;top:158px"><img src="demo/c09.png"></div>
+</div>
+
+<!-- thumb -->
+<div class="s" id="t" style="width:240px;height:240px">
+  <div style="position:absolute;inset:0;background:radial-gradient(circle at 30% 20%,#5a3fd0,#0b0908 70%)"></div>
+  <div style="position:absolute;left:50%;top:50%;width:118px;height:118px;margin:-59px 0 0 -59px;border-radius:50%;border:28px solid #ffcf6b"></div>
+</div>
+<script>
+const g=document.getElementById('grid');
+for(let i=1;i<=12;i++){const d=document.createElement('div');d.className='c';d.style.cssText='position:relative;aspect-ratio:9/16';d.innerHTML=`<img src="demo/c${String(i).padStart(2,'0')}.png">`;g.appendChild(d);}
+const id=new URLSearchParams(location.search).get('s')||'s1';document.getElementById(id).style.display='block';
+</script></body></html>
