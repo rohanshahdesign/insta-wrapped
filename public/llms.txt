@@ -1,0 +1,21 @@
+# Insta Wrapped
+
+> A free Spotify-Wrapped-style recap of your Instagram year, made from the data export Instagram gives every user. It runs entirely in the browser: the file is never uploaded, there is no login, and there is no server that sees your data.
+
+Insta Wrapped turns an Instagram data export (a ZIP in JSON format) into 12 shareable story cards: total likes, saves and comments; your busiest month; your inner circle (accounts you interact with publicly, and optionally who you chat with most, counted but never read); your saved-post era; your peak hour; Reels watched; doomscroll sessions; an estimate of time spent on Instagram; first and latest moments of the year; a personality; and a summary receipt.
+
+## How it works
+- The user downloads their data from Instagram: Profile menu → Meta Account (Accounts Center) → Your information and permissions → Export your information → Create export → Export to device → Format: JSON.
+- They drop the ZIP on the site. Only the small JSON files inside are read, in the browser. Photos and videos are skipped.
+- Instagram does not export screen time, so time-based figures are estimates from timestamps and are labelled as such. Instagram keeps only a few weeks of Reels watch history.
+- After the page loads it works offline (for example in airplane mode).
+
+## Pages
+- [Home](https://insta-wrappped.vercel.app/): upload your export or try a demo with sample data
+- [How to export your Instagram data](https://insta-wrappped.vercel.app/export): step-by-step guide with annotated screenshots
+
+## Facts
+- Price: free
+- Account needed: no
+- Data handling: processed locally in the browser; nothing uploaded or stored. Anonymous usage stats only (which pages and buttons are used), never the contents of the export.
+- Not affiliated with Instagram or Meta.

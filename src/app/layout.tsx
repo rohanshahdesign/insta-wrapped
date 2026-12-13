@@ -7,12 +7,42 @@ import { Analytics } from "@vercel/analytics/next";
 import { SITE_URL } from "@/lib/config/site";
 import { AnalyticsInit } from "@/components/analytics/AnalyticsInit";
 
+const TITLE = "Insta Wrapped: your Instagram year, wrapped";
+const DESCRIPTION =
+  "A free Instagram Wrapped made from your own Instagram data: top people, Reels watched, doomscrolls, peak hour and your personality. Runs in your browser, no login, nothing uploaded.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Insta Wrapped: your Instagram year, developed",
-  description:
-    "Turn your Instagram data export into a beautiful, shareable recap. Processed entirely in your browser, so nothing is uploaded.",
-  robots: { index: true, follow: true },
+  title: { default: TITLE, template: "%s | Insta Wrapped" },
+  description: DESCRIPTION,
+  applicationName: "Insta Wrapped",
+  keywords: [
+    "Instagram Wrapped",
+    "Instagram Wrapped 2026",
+    "Instagram year in review",
+    "Instagram recap",
+    "Instagram stats",
+    "Instagram screen time",
+    "Instagram data export",
+    "Spotify Wrapped for Instagram",
+  ],
+  category: "social",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: "Insta Wrapped",
+    locale: "en_US",
+    url: "/",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
+  formatDetection: { telephone: false, email: false, address: false },
 };
 
 export const viewport: Viewport = {
