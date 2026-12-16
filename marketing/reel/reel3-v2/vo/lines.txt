@@ -1,0 +1,11 @@
+Instagram never gave you a Wrapped. So I built one!
+Your likes. Your inner circle. Your doomscrolls. Even your Instagram personality.
+Here's how. Open your profile menu and tap Meta Account.
+Then Your information and permissions, then Export your information.
+Create an export, pick Export to device, and set the format to JSON.
+When it's ready, download the ZIP, and drop it on Insta Wrapped.
+Now the part everyone asks about. Is my data safe?
+Your file never leaves your phone. It's read right inside your browser.
+No server. No login. We never see your data.
+Don't believe me? Turn on airplane mode once the page loads. It still works!
+Link in bio. Go see your year!
