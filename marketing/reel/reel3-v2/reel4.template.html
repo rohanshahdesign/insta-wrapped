@@ -5,6 +5,11 @@
 <style>
 @font-face { font-family: "FD"; src: url(fonts/funnel-display-latin-wght-normal.woff2) format("woff2"); font-weight: 300 800; }
 @font-face { font-family: "FS"; src: url(fonts/funnel-sans-latin-wght-normal.woff2) format("woff2"); font-weight: 300 800; }
+@font-face { font-family: "Pixel"; src: url(fonts/GeistPixel-Square.woff2) format("woff2"); }
+@font-face { font-family: "Hand"; src: url(fonts/caveat-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Mono"; src: url(fonts/geist-mono-latin-400-normal.woff2) format("woff2"); }
+#wm { position: absolute; left: 58px; top: 226px; z-index: 55; font-family: "Pixel"; font-size: 31px; letter-spacing: .01em; }
+#wm b { color: #e07a1f; font-weight: 400; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
 #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "FS", "Noto Color Emoji", sans-serif; color: #f2eadc; background: #0b0908; }
@@ -18,7 +23,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; 
 #cap { position: absolute; left: 50px; right: 50px; top: 292px; text-align: center; z-index: 50; font-family: "FD"; font-size: 70px; line-height: 1.12; letter-spacing: -0.025em; }
 #cap .w { display: inline-block; margin: 0 .12em; position: relative; color: var(--dim); font-weight: 480; }
 #cap .w.k { color: var(--key); font-weight: 760; }
-#cap .w.k::after { content: ""; position: absolute; left: 2%; right: 2%; bottom: -6px; height: 7px; border-radius: 4px; background: #ff4d3d; transform-origin: 0 50%; transform: scaleX(var(--u, 0)); }
+#cap .w.k::after { content: ""; position: absolute; left: 2%; right: 2%; bottom: -6px; height: 7px; border-radius: 4px; background: #e07a1f; transform-origin: 0 50%; transform: scaleX(var(--u, 0)); }
 /* phone */
 .phone { position: absolute; width: 470px; height: 980px; border-radius: 66px; background: #08080a; padding: 15px; box-shadow: 0 0 0 2px rgba(255,255,255,.14), 0 60px 140px -30px rgba(0,0,0,.9); transform-style: preserve-3d; }
 .phone .scr { position: relative; width: 100%; height: 100%; border-radius: 52px; overflow: hidden; background: #0c1014; }
@@ -62,6 +67,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; 
   <div id="scenes"></div>
   <div id="vig"></div>
   <div id="cap"></div>
+  <div id="wm"><b>@</b>rohanxmakes</div>
   <div id="flash"></div>
 </div>
 <script>
@@ -429,7 +435,7 @@ scene(L[10].a - 0.05, L[11].a + 0.05, (root, s) => {
 }, { pal: NAVY });
 
 // ───────────────────────── 8. receipt prints + link in bio ─────────────────────────
-scene(L[11].a - 0.1, T + 1, (root, s) => {
+scene(L[11].a - 0.1, L[12].a + 0.05, (root, s) => {
   s.slot = el("div", "abs", root); s.slot.style.cssText = "left:280px;top:500px;width:520px;height:46px;border-radius:23px;background:#1b1612;box-shadow:inset 0 6px 14px rgba(0,0,0,.8), 0 0 0 2px rgba(255,255,255,.08);z-index:3";
   s.clip = el("div", "abs", root); s.clip.style.cssText = "left:310px;top:523px;width:460px;height:735px;overflow:hidden;z-index:2";
   s.rec = el("div", "card", s.clip, cardImg(12)); s.rec.style.cssText += "left:0;top:0;width:460px;height:818px;border-radius:0 0 24px 24px";
@@ -442,7 +448,30 @@ scene(L[11].a - 0.1, T + 1, (root, s) => {
   tf(s.rec, `translateY(${lerp(-818, -70, pr) + Math.sin(t * 40) * (1 - pr) * 2}px)`);
   const ce = sp(t, W("bio", 11) - 0.05, 240, 12); op(s.chip, t > W("bio", 11) - 0.05 ? 1 : 0); tf(s.chip, `scale(${clamp(ce, 0, 1.2)})`);
   s.sp.forEach((d) => { const lt = t - (W("bio", 11) + 0.05); if (lt < 0 || lt > 1.2) { op(d, 0); return; } op(d, 1 - lt / 1.2); tf(d, `translate(${Math.cos(d.a) * d.v * lt}px, ${Math.sin(d.a) * d.v * lt + 300 * lt * lt}px) rotate(${lt * 300}deg)`); });
-}, { pal: DARK, outT: 0 });
+}, { pal: DARK });
+
+// ───────────────────────── 9. brand end card: follow @rohanxmakes ─────────────────────────
+const BRAND = { bg: "#090909", g1: "#7a3a0c", g2: "#241206", dim: "rgba(240,240,240,.45)", key: "#ffffff" };
+scene(L[12].a - 0.25, T + 1, (root, s) => {
+  s.small = el("div", "abs", root, "follow for more"); s.small.style.cssText += "left:0;right:0;text-align:center;top:640px;font-family:FS;font-weight:600;font-size:46px;color:#9a9a9a;letter-spacing:.02em";
+  s.handle = el("div", "abs", root); s.handle.style.cssText = "left:0;right:0;text-align:center;top:728px;font-family:Pixel;font-size:104px;color:#f5f5f5;white-space:nowrap";
+  s.line = el("div", "abs", root); s.line.style.cssText = "left:320px;width:440px;top:880px;height:4px;border-radius:2px;background:#e07a1f;transform-origin:0 50%";
+  s.site = el("div", "abs", root, "rohan-shah.in"); s.site.style.cssText += "left:0;right:0;text-align:center;top:915px;font-family:Mono;font-size:42px;color:#9a9a9a";
+  s.note = el("div", "abs", root, "more things I build"); s.note.style.cssText += "left:100px;top:985px;font-family:Hand;font-size:74px;color:#e07a1f;transform:rotate(-6deg);white-space:nowrap";
+  s.arr = el("div", "abs", root, '<svg width="200" height="230" viewBox="0 0 200 230" fill="none"><path id="ap" d="M150 20 C 120 90, 90 150, 50 210 M30 186 L48 214 L82 204" stroke="#e07a1f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  s.arr.style.cssText += "left:70px;top:1075px"; s.ap = s.arr.querySelector("#ap"); s.alen = s.ap.getTotalLength(); s.ap.style.strokeDasharray = s.alen;
+  s.cards = [1, 6, 12].map((n, i) => { const c = el("div", "card", root, cardImg(n)); c.style.cssText += `width:170px;height:302px;left:${560 + i * 95}px;top:1060px`; c.i = i; return c; });
+}, (t, s) => {
+  const a = L[12].a;
+  const full = "@rohanxmakes"; const k = prog(t, a + 0.2, 0.9);
+  s.handle.innerHTML = full.slice(0, Math.floor(full.length * k)).replace("@", '<span style="color:#e07a1f">@</span>') + `<span style="color:#e07a1f;opacity:${Math.floor(t * 2.5) % 2 ? 1 : 0}">▍</span>`;
+  const sp0 = sp(t, a - 0.15, 200, 16); op(s.small, clamp(sp0 * 2)); tf(s.small, `translateY(${(1 - clamp(sp0)) * 30}px)`);
+  tf(s.line, `scaleX(${eOut(prog(t, a + 1.0, .5))})`);
+  op(s.site, eOut(prog(t, a + 1.15, .4)));
+  const nk = prog(t, a + 1.4, .5); op(s.note, nk > 0 ? 1 : 0); s.note.style.clipPath = `inset(0 ${100 - nk * 100}% 0 0)`;
+  s.ap.style.strokeDashoffset = s.alen * (1 - prog(t, a + 1.75, .5));
+  s.cards.forEach((c) => { const e = sp(t, a + 0.5 + c.i * 0.12, 150, 13); op(c, clamp(e * 2)); tf(c, `translateY(${(1 - clamp(e)) * 300}px) rotate(${(c.i - 1) * 10 * clamp(e)}deg)`); });
+}, { pal: BRAND, outT: 0 });
 
 // ───────────────────────── captions (word-timed, chunked) ─────────────────────────
 const KEY = new Set(["wrapped", "one", "likes", "circle", "inner", "doomscrolls", "personality", "how", "meta", "account", "information", "permissions", "export", "device", "json", "zip", "safe", "never", "phone", "browser", "server", "login", "airplane", "works", "bio", "year", "ready", "drop"]);
@@ -509,6 +538,9 @@ function render(t) {
   tf($("g1"), `translate(${Math.sin(t * .3) * 60}px, ${Math.cos(t * .25) * 40}px)`);
   $("vig").style.opacity = p === LIGHT ? .25 : 1;
   drawCap(t, p);
+  $("cap").style.opacity = 1 - prog(t, L[12].a - 0.25, .25);
+  // brand watermark: always on, color follows the scene, hidden on the end card (the handle is the hero there)
+  const wm = $("wm"); wm.style.color = p === LIGHT ? "rgba(17,20,27,.8)" : "rgba(255,255,255,.85)"; op(wm, 1 - prog(t, L[12].a - 0.25, .3));
   // white flash on dark↔light cuts
   const cuts = SC.map((s) => s.a).filter((a) => a > 0.5);
   $("flash").style.opacity = Math.max(0, ...cuts.map((a) => .35 - Math.abs(t - a) * 3));

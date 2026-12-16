@@ -163,6 +163,12 @@ add(E["airplane"] + 0.05, "lock", 1.0); add(E["airplane"] + 0.1, "pop", 0.7)
 add(E["works"] - 0.05, "chime", 0.8); add(E["works"], "sparkle", 0.6)
 for i in range(28): add(Ls[11]["a"] - 0.05 + i * 0.05, "tick", 0.45)       # receipt printing
 add(E["bio"] - 0.05, "pop", 0.9); add(E["bio"], "sparkle", 0.8); add(E["bio"] + 0.3, "chime", 0.6)
+# end card: follow @rohanxmakes
+L12 = Ls[12]["a"]
+add(L12 - 0.3, "whoosh_big", 0.6)
+for i in range(12): add(L12 + 0.2 + i * 0.075, "tick", 0.55)   # handle types out
+for i in range(3): add(L12 + 0.5 + i * 0.12, "pop", 0.4)       # cards land
+add(L12 + 1.4, "whoosh", 0.3); add(L12 + 2.2, "chime", 0.5)
 
 mix = np.zeros(int(DUR * SR))
 for t0, k, g in events:
