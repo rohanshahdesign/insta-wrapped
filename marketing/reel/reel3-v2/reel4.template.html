@@ -253,9 +253,13 @@ scene(L[3].a - 0.25, L[6].a + 0.05, (root, s) => {
   tf(s.finger, `scale(${1 - press * .25})`);
   const rp = prog(t, tg.tapT, .5); s.rip.style.left = s.finger.style.left; s.rip.style.top = s.finger.style.top;
   op(s.rip, rp > 0 && rp < 1 ? 1 - rp : 0); tf(s.rip, `scale(${1 + rp * 2.4})`);
-  // camera zoom into the tap target just before the tap
-  const zp = Math.exp(-Math.pow((t - (tg.tapT - 0.1)) / 0.45, 2));
-  zoom = 1 + zp * 0.22; zx = (220 - fx) * zp * .5; zy = (475 - fy) * zp * .5;
+  // camera: zooms in once (before the first tap) and stays in; between screens it glides to the next target
+  const aim = (i) => { const x = all[i]; return { x: (220 - (x.r[0] + x.r[2] * (i === 0 ? .5 : .72)) / 100 * 440) * .55, y: (475 - (x.r[1] + x.r[3] / 2) / 100 * 950) * .55 }; };
+  const zIn = clamp(sp(t, all[0].tapT - 0.75, 70, 15));
+  const from = aim(Math.max(0, cur - 1)), to = aim(cur);
+  const glide = cur === 0 ? 1 : clamp(sp(t, all[cur].show - 0.15, 90, 17));
+  zoom = 1 + 0.24 * zIn;
+  zx = lerp(from.x, to.x, glide) * zIn; zy = lerp(from.y, to.y, glide) * zIn;
   const tilt = Math.sin(t * .8) * 4;
   tf(ph, `translateY(${(1 - pin) * 900}px) rotateX(${lerp(25, 6, clamp(pin)) + Math.sin(t * .6) * 2}deg) rotateY(${tilt - 6}deg) rotateZ(${(1 - clamp(pin)) * -8}deg) scale(.82) translate(${zx}px, ${zy}px) scale(${zoom})`);
   // format switch: knob slides to JSON on the word
