@@ -223,7 +223,7 @@ scene(L[3].a - 0.25, L[6].a + 0.05, (root, s) => {
       <div style="margin-top:16px;border-radius:20px;background:#2a2a2c;padding:22px 24px;font-size:22px;color:#bbb">Media quality<div style="color:#fff;font-weight:700;font-size:26px;margin-top:4px">Low</div></div>
       <div id="startbtn" style="position:absolute;left:30px;right:30px;bottom:60px;height:84px;border-radius:999px;background:#0064e0;display:grid;place-items:center;font-weight:700;font-size:28px">Start export</div></div>`);
   s.finger = el("div", "finger", scr); s.rip = el("div", "ripple", scr);
-  s.trail = el("div", "trail", root);
+  s.trail = el("div", "trail", root); s.trail.style.display = "none";   // step chips removed: they overlapped the phone
   s.crumbs = ["Profile ☰", ...FLOW.map((f) => f.crumb), "JSON"].map((c) => el("div", "crumb", s.trail, c));
   s.braces = el("div", "abs", root, `<div style="font-family:FD;font-weight:800;font-size:110px;color:#ffcf6b;letter-spacing:-.04em">{ }</div>`);
   s.braces.style.cssText += "left:0;right:0;text-align:center;top:1250px";
