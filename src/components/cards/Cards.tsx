@@ -68,7 +68,7 @@ function Shell({
 }) {
   return (
     <motion.div
-      className={`card ${className}`}
+      className={`card ${className} ${still ? "is-still" : ""}`}
       style={style}
       initial={still ? false : "hidden"}
       animate={active || still ? "show" : "hidden"}
@@ -487,66 +487,70 @@ function Creators({ w, active, still, name }: CardProps) {
       )}
       {tab === "public" ? (
         <div className="ranks" key="public">
-          {w.topCreators.map((c, i) => (
-            <motion.div className={`rank ${i === 0 ? "rank--first" : ""}`} key={c.username} variants={rise}>
-              <span className="rank__n">{i + 1}</span>
-              <div style={{ minWidth: 0 }}>
-                <div className="rank__name">@{name(c.username)}</div>
-                <div className="rank__meta">
-                  {c.likes > 0 && (
-                    <span title="Likes">
-                      <Heart width={13} height={13} /> {fmt(c.likes)}
-                    </span>
-                  )}
-                  {c.comments > 0 && (
-                    <span title="Comments">
-                      <Comment width={13} height={13} /> {fmt(c.comments)}
-                    </span>
-                  )}
-                  {c.saves > 0 && (
-                    <span title="Saves">
-                      <Bookmark width={13} height={13} /> {fmt(c.saves)}
-                    </span>
-                  )}
-                  {c.story > 0 && (
-                    <span title="Story reactions">
-                      <StoryRing width={13} height={13} /> {fmt(c.story)}
-                    </span>
-                  )}
+          <div className="ranks__list" data-scroll>
+            {w.topCreators.map((c, i) => (
+              <motion.div className={`rank ${i === 0 ? "rank--first" : ""}`} key={c.username} variants={rise}>
+                <span className="rank__n">{i + 1}</span>
+                <div style={{ minWidth: 0 }}>
+                  <div className="rank__name">@{name(c.username)}</div>
+                  <div className="rank__meta">
+                    {c.likes > 0 && (
+                      <span title="Likes">
+                        <Heart width={13} height={13} /> {fmt(c.likes)}
+                      </span>
+                    )}
+                    {c.comments > 0 && (
+                      <span title="Comments">
+                        <Comment width={13} height={13} /> {fmt(c.comments)}
+                      </span>
+                    )}
+                    {c.saves > 0 && (
+                      <span title="Saves">
+                        <Bookmark width={13} height={13} /> {fmt(c.saves)}
+                      </span>
+                    )}
+                    {c.story > 0 && (
+                      <span title="Story reactions">
+                        <StoryRing width={13} height={13} /> {fmt(c.story)}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </motion.div>
-          ))}
+              </motion.div>
+            ))}
+          </div>
         </div>
       ) : chats && chats.people.length ? (
         <div className="ranks ranks--chats" key="private">
           <motion.div className="chats__sum" variants={rise}>
             <b>{fmt(chats.totalMessages)}</b> messages with <b>{fmt(chats.peopleCount)}</b> {chats.peopleCount === 1 ? "person" : "people"}
           </motion.div>
-          {chats.people.map((p, i) => (
-            <motion.div className={`rank ${i === 0 ? "rank--first" : ""}`} key={`${p.name}-${i}`} variants={rise}>
-              <span className="rank__n">{i + 1}</span>
-              <div style={{ minWidth: 0 }}>
-                <div className="rank__name">{name(p.name)}</div>
-                <div className="rank__meta">
-                  <span title="Messages">
-                    <Send width={13} height={13} /> {fmt(p.messages)}
-                  </span>
-                  <span title="Days you chatted">
-                    <Calendar width={13} height={13} /> {fmt(p.days)} {p.days === 1 ? "day" : "days"}
-                  </span>
-                  {p.shares > 0 && (
-                    <span title="Posts and Reels shared">
-                      <Reel width={13} height={13} /> {fmt(p.shares)}
+          <div className="ranks__list" data-scroll>
+            {chats.people.map((p, i) => (
+              <motion.div className={`rank ${i === 0 ? "rank--first" : ""}`} key={`${p.name}-${i}`} variants={rise}>
+                <span className="rank__n">{i + 1}</span>
+                <div style={{ minWidth: 0 }}>
+                  <div className="rank__name">{name(p.name)}</div>
+                  <div className="rank__meta">
+                    <span title="Messages">
+                      <Send width={13} height={13} /> {fmt(p.messages)}
                     </span>
-                  )}
-                  {p.sent !== null && p.messages > 0 && (
-                    <span title="Messages you sent">{Math.round((p.sent / p.messages) * 100)}% from you</span>
-                  )}
+                    <span title="Days you chatted">
+                      <Calendar width={13} height={13} /> {fmt(p.days)} {p.days === 1 ? "day" : "days"}
+                    </span>
+                    {p.shares > 0 && (
+                      <span title="Posts and Reels shared">
+                        <Reel width={13} height={13} /> {fmt(p.shares)}
+                      </span>
+                    )}
+                    {p.sent !== null && p.messages > 0 && (
+                      <span title="Messages you sent">{Math.round((p.sent / p.messages) * 100)}% from you</span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </motion.div>
-          ))}
+              </motion.div>
+            ))}
+          </div>
         </div>
       ) : (
         <motion.div className="chats__empty" variants={rise} key="empty">

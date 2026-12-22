@@ -479,8 +479,60 @@
 }
 
 .rank--first .rank__name {
-  font-size: 27px;
   color: var(--lime);
+}
+
+/* The inner circle lists up to 10 people at one size: the list fills the
+   space above the footer and scrolls (the story viewer forwards drags and
+   wheel to [data-scroll]). */
+.card--creators .ranks {
+  flex: 1;
+  min-height: 0;
+  margin-bottom: 10px;
+}
+.ranks__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding-bottom: 26px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent);
+}
+.ranks__list::-webkit-scrollbar {
+  display: none;
+}
+/* A shared image can't scroll: lay all ten out as two columns of five. */
+.card.card--creators.is-still .ranks__list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(5, auto);
+  grid-auto-flow: column;
+  column-gap: 14px;
+  align-content: start;
+  overflow: visible;
+  padding-bottom: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.card.card--creators.is-still .rank {
+  grid-template-columns: 26px 1fr;
+  gap: 6px;
+}
+.card.card--creators.is-still .rank__n {
+  font-size: 20px;
+}
+.card.card--creators.is-still .rank__name {
+  font-size: 17px;
+}
+.card.card--creators.is-still .rank__meta {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+/* Half-width columns: keep the first stat (likes, or messages) only. */
+.card.card--creators.is-still .rank__meta > span:not(:first-child) {
+  display: none;
 }
 
 /* ─── Saved ─────────────────────────────────── */
@@ -1308,9 +1360,6 @@
 }
 .card--creators.has-tabs .rank__name {
   font-size: 20px;
-}
-.card--creators.has-tabs .rank--first .rank__name {
-  font-size: 24px;
 }
 .card--creators.has-tabs .rank__n {
   font-size: 24px;

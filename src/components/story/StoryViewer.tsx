@@ -158,11 +158,49 @@ export function StoryViewer({
     };
   }, []);
 
-  // Tap vs hold vs swipe on the card.
-  const press = useRef<{ x: number; y: number; t: number; timer: number } | null>(null);
+  // Tap vs hold vs swipe on the card. The tap layer sits over the card, so a
+  // vertical drag over a scrollable list ([data-scroll]) is forwarded to it.
+  const press = useRef<{
+    x: number;
+    y: number;
+    t: number;
+    timer: number;
+    list: HTMLElement | null;
+    top: number;
+    scrolled: boolean;
+  } | null>(null);
+  const listAt = (x: number, y: number) =>
+    document
+      .elementsFromPoint(x, y)
+      .map((el) => el.closest<HTMLElement>("[data-scroll]"))
+      .find((el): el is HTMLElement => !!el && el.scrollHeight > el.clientHeight) ?? null;
   const onDown = (e: React.PointerEvent) => {
     const timer = window.setTimeout(() => setHeld(true), 180);
-    press.current = { x: e.clientX, y: e.clientY, t: performance.now(), timer };
+    const list = listAt(e.clientX, e.clientY);
+    press.current = { x: e.clientX, y: e.clientY, t: performance.now(), timer, list, top: list?.scrollTop ?? 0, scrolled: false };
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const p = press.current;
+    if (!p?.list) return;
+    const dx = e.clientX - p.x;
+    const dy = e.clientY - p.y;
+    if (!p.scrolled && (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx))) return;
+    if (!p.scrolled) {
+      p.scrolled = true;
+      clearTimeout(p.timer);
+      setHeld(false);
+      // Reading a list: stop the timer until the user moves on.
+      if (!paused) pausedByTap.current = true;
+      setPaused(true);
+    }
+    p.list.scrollTop = p.top - dy / scale;
+  };
+  const onWheel = (e: React.WheelEvent) => {
+    const list = listAt(e.clientX, e.clientY);
+    if (!list) return;
+    list.scrollTop += e.deltaY / scale;
+    if (!paused) pausedByTap.current = true;
+    setPaused(true);
   };
   const onUp = (e: React.PointerEvent, zone: "prev" | "next") => {
     const p = press.current;
@@ -171,6 +209,7 @@ export function StoryViewer({
     clearTimeout(p.timer);
     const wasHeld = held;
     setHeld(false);
+    if (p.scrolled) return;
     const dx = e.clientX - p.x;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - p.y)) {
       go(dx < 0 ? 1 : -1);
@@ -286,6 +325,8 @@ export function StoryViewer({
             className="viewer__tap viewer__tap--prev"
             style={{ top: 0, bottom: 0 }}
             onPointerDown={onDown}
+            onPointerMove={onMove}
+            onWheel={onWheel}
             onPointerUp={(e) => onUp(e, "prev")}
             onPointerCancel={onCancel}
             onPointerLeave={onCancel}
@@ -295,6 +336,8 @@ export function StoryViewer({
             className="viewer__tap viewer__tap--next"
             style={{ top: 0, bottom: 0 }}
             onPointerDown={onDown}
+            onPointerMove={onMove}
+            onWheel={onWheel}
             onPointerUp={(e) => onUp(e, "next")}
             onPointerCancel={onCancel}
             onPointerLeave={onCancel}

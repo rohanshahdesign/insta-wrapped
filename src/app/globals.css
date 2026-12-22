@@ -1659,6 +1659,8 @@ details.adv[open] summary svg {
   top: 70px;
   bottom: 90px;
   z-index: 4;
+  /* Vertical drags scroll lists inside the card (see StoryViewer onMove). */
+  touch-action: none;
 }
 
 .viewer__tap--prev {

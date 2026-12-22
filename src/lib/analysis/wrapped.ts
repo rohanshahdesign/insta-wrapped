@@ -35,6 +35,9 @@ import {
 import { detectSessions, isDoomscroll, median } from "./sessions";
 import { pickArchetype, type Archetype } from "./personality";
 
+/** How many people the inner circle card lists, in each of its tabs. */
+export const INNER_CIRCLE_SIZE = 10;
+
 /** Interaction categories: things the user actively did to content. */
 export const INTERACTION_CATEGORIES: CategoryKey[] = [
   "likes_posts",
@@ -530,7 +533,7 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
       .map(({ dayKeys, ...p }) => ({ ...p, days: dayKeys.size }))
       .sort((a, b) => b.messages - a.messages || a.name.localeCompare(b.name));
     chats = {
-      people: people.slice(0, 5),
+      people: people.slice(0, INNER_CIRCLE_SIZE),
       peopleCount: people.length,
       totalMessages: total,
       shares,
@@ -540,7 +543,7 @@ export function buildWrapped(parsed: ParsedExport, settings: AnalysisSettings): 
   const ranked = [...creators.values()]
     .filter((c) => c.score >= 2)
     .sort((a, b) => b.score - a.score || a.username.localeCompare(b.username));
-  const topCreators = ranked.length >= CARD_THRESHOLDS.minAccountsForRanking ? ranked.slice(0, 5) : [];
+  const topCreators = ranked.length >= CARD_THRESHOLDS.minAccountsForRanking ? ranked.slice(0, INNER_CIRCLE_SIZE) : [];
 
   // ── Saved ──
   let saved: WrappedData["saved"] = null;
