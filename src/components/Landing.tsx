@@ -226,6 +226,9 @@ function PreviewPersona() {
   );
 }
 
+/** Server and browser trig can differ in the last digits, which breaks hydration; two decimals is plenty for an SVG. */
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
 function PreviewClock() {
   const hours = [5, 4, 3, 1.5, 0.6, 0.3, 0.5, 1.5, 2.5, 2.5, 2.4, 2.6, 3.5, 3, 2.6, 2.8, 3.2, 3.8, 4.6, 5.6, 6.5, 7.4, 7.8, 6.6];
   return (
@@ -238,7 +241,7 @@ function PreviewClock() {
           const a = ((h * 15 - 90) * Math.PI) / 180;
           const L = (v / 7.8) * 60;
           return (
-            <line key={h} x1={100 + Math.cos(a) * 34} y1={100 + Math.sin(a) * 34} x2={100 + Math.cos(a) * (34 + L)} y2={100 + Math.sin(a) * (34 + L)} stroke={h === 22 ? "#ffb547" : "rgba(255,181,71,.38)"} strokeWidth={6} strokeLinecap="round" />
+            <line key={h} x1={r2(100 + Math.cos(a) * 34)} y1={r2(100 + Math.sin(a) * 34)} x2={r2(100 + Math.cos(a) * (34 + L))} y2={r2(100 + Math.sin(a) * (34 + L))} stroke={h === 22 ? "#ffb547" : "rgba(255,181,71,.38)"} strokeWidth={6} strokeLinecap="round" />
           );
         })}
       </svg>
