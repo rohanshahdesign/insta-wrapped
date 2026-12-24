@@ -156,7 +156,7 @@ export function App() {
         const [res] = await exporter.exportCards([c.id]);
         const how = await shareOrDownload(res.blob, filename(c));
         track("card_shared", { card_id: c.id, outcome: how, from: "story", usernames_hidden: hideNames });
-        if (how !== "cancelled") setToast(how === "shared" ? "Shared" : hideNames ? "Saved · usernames hidden" : "Saved to your downloads");
+        if (how === "shared" || how === "downloaded") setToast(how === "shared" ? "Shared" : hideNames ? "Saved · usernames hidden" : "Saved to your downloads");
       } catch {
         track("card_share_failed", { card_id: c.id });
         setToast("Couldn’t render that card");
@@ -170,9 +170,9 @@ export function App() {
     async (c: CardMeta) => {
       try {
         const [res] = await exporter.exportCards([c.id]);
-        downloadBlob(res.blob, filename(c));
-        track("card_downloaded", { card_id: c.id, from: "overview", usernames_hidden: hideNames });
-        setToast("Saved to your downloads");
+        const how = downloadBlob(res.blob, filename(c));
+        track("card_downloaded", { card_id: c.id, from: "overview", usernames_hidden: hideNames, outcome: how });
+        if (how === "downloaded") setToast("Saved to your downloads");
       } catch {
         setToast("Couldn’t render that card");
       }
@@ -187,14 +187,15 @@ export function App() {
     try {
       const out = await exporter.exportCards(cards.map((c) => c.id));
       const zip = await zipPngs(out.map((o, i) => ({ name: `${String(i + 1).padStart(2, "0")}-${o.id}.png`, blob: o.blob })));
-      downloadBlob(zip, `instagram-wrapped-${wrapped.periodLabel.replace(/\W+/g, "-")}.zip`);
+      const how = downloadBlob(zip, `instagram-wrapped-${wrapped.periodLabel.replace(/\W+/g, "-")}.zip`);
       track("pack_downloaded", {
         count: out.length,
         of_available: selection.shown.length,
         card_ids: out.map((o) => o.id),
         usernames_hidden: hideNames,
+        outcome: how,
       });
-      setToast(`${out.length} images saved`);
+      if (how === "downloaded") setToast(`${out.length} images saved`);
     } catch {
       track("pack_download_failed", { count: cards.length });
       setToast("Couldn’t render the images");

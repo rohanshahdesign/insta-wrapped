@@ -1,4 +1,5 @@
 import { SITE_URL } from "./config/site";
+import { IN_APP_HINT, inAppBrowser, showSaveSheet } from "./inApp";
 
 /**
  * "Come back tomorrow" calendar reminder. No sign-in and nothing sent to us:
@@ -63,7 +64,13 @@ export function icsFile(now = new Date()): string {
   ].join("\r\n");
 }
 
-export function downloadIcs() {
+/** Returns false when the file can't be saved here (in-app browsers), after telling the user why. */
+export function downloadIcs(): boolean {
+  const app = inAppBrowser();
+  if (app) {
+    showSaveSheet({ title: "Use Google Calendar here", body: `${app}'s browser can't add calendar files. Tap Google Calendar instead, or ${IN_APP_HINT.charAt(0).toLowerCase()}${IN_APP_HINT.slice(1)}` });
+    return false;
+  }
   const url = URL.createObjectURL(new Blob([icsFile()], { type: "text/calendar;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;
@@ -72,4 +79,5 @@ export function downloadIcs() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }

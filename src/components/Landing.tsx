@@ -9,6 +9,7 @@ import { TrackSeen } from "./analytics/TrackSeen";
 import { KindBadge, Logo } from "./ui";
 import { ShaderField } from "./ShaderField";
 import { RemindMe } from "./RemindMe";
+import { IN_APP_HINT, inAppBrowser } from "@/lib/inApp";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 
@@ -301,6 +302,9 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const depth = useRef(0);
+  // Read after mount: the page is statically exported, so there's no user agent at build time.
+  const [inApp, setInApp] = useState<string | null>(null);
+  useEffect(() => setInApp(inAppBrowser()), []);
 
   const take = (list: FileList | null, method: "drop" | "picker") => {
     if (list?.length) onFiles(Array.from(list), method);
@@ -312,7 +316,11 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
       role="button"
       tabIndex={0}
       aria-label="Upload your Instagram export ZIP"
-      onClick={() => input.current?.click()}
+      onClick={(e) => {
+        // The label and the input open the picker themselves; don't open it twice.
+        if ((e.target as HTMLElement).closest("label, input")) return;
+        input.current?.click();
+      }}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -337,12 +345,16 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
       }}
     >
       <div className="drop__bg" />
+      {/* Visually hidden, not display:none: some mobile browsers won't open a picker for a display:none input. */}
       <input
         ref={input}
+        id="export-file"
+        className="sr-only"
         type="file"
         accept=".zip,.json,application/zip,application/x-zip-compressed"
         multiple
-        hidden
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
         onChange={(e) => {
           take(e.target.files, "picker");
           e.target.value = "";
@@ -367,17 +379,32 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
         <p className="drop__sub">
           The ZIP file from “Export your information”, set to JSON. Got more than one file? Drop them all at once.
         </p>
+        {inApp && (
+          <p className="guide__note" style={{ marginTop: 14 }} onClick={(e) => e.stopPropagation()}>
+            You’re in {inApp}’s browser. If the file picker doesn’t open, or saving cards doesn’t work, {IN_APP_HINT.charAt(0).toLowerCase() + IN_APP_HINT.slice(1)}
+          </p>
+        )}
         <div className="drop__actions" style={{ marginTop: 22 }}>
-          <button
+          {/* A native label opens the picker in every browser, with no script in between. */}
+          <label
+            htmlFor="export-file"
             className="btn"
+            role="button"
+            tabIndex={0}
             onClick={(e) => {
               e.stopPropagation();
               track("cta_clicked", { cta: "choose_file", location: "upload" });
-              input.current?.click();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                e.stopPropagation();
+                input.current?.click();
+              }
             }}
           >
             Choose file <Arrow />
-          </button>
+          </label>
           <button
             className="btn btn--ghost"
             onClick={(e) => {

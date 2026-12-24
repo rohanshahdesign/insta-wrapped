@@ -34,7 +34,7 @@ export function RemindMe({ location, compact = false }: { location: string; comp
           type="button"
           className="btn btn--sm btn--ghost remind__btn"
           onClick={() => {
-            downloadIcs();
+            if (!downloadIcs()) return;
             setDone("ics");
             track("reminder_added", { calendar: "ics", location });
           }}
