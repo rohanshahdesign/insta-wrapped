@@ -311,45 +311,69 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
 
   // A file picked from Google Drive (or another cloud app) on a phone isn't
   // handed to the page until the whole file has downloaded, which can take
-  // minutes for a 3 GB export. Meanwhile the browser treats the picker as
-  // still open and ignores new taps on Choose file. Notice that case: the
-  // page is back in view, no file arrived, and the picker wasn't cancelled.
+  // minutes for a 3 GB export. Meanwhile Chrome on Android won't open another
+  // picker in this tab, even after a reload, so the way out is a fresh tab.
+  //   fetching: back from the picker, no file yet, not cancelled
+  //   waiting:  the user chose to keep waiting (quiet, button disabled)
+  //   stuck:    Choose file was tapped but no picker opened
+  //   opened:   a fresh tab was opened
   const pickerOpen = useRef(false);
-  const [fetching, setFetching] = useState(false);
+  const pickerShown = useRef(false);
+  const [pick, setPick] = useState<"idle" | "fetching" | "waiting" | "stuck" | "opened">("idle");
   const openPicker = () => {
     pickerOpen.current = true;
-    setFetching(false);
+    pickerShown.current = false;
+    if (pick !== "waiting") setPick("idle");
+    // A picker hides or blurs the page. If neither happens, the browser didn't open one.
+    setTimeout(() => {
+      if (pickerOpen.current && !pickerShown.current && document.visibilityState === "visible") {
+        pickerOpen.current = false;
+        setPick("stuck");
+        track("upload_picker_blocked");
+      }
+    }, 1500);
+  };
+  const openFresh = () => {
+    track("upload_fresh_tab");
+    window.open(window.location.href.split("#")[0], "_blank");
+    setPick("opened");
   };
   useEffect(() => {
     const el = input.current;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onCancel = () => {
       pickerOpen.current = false;
-      setFetching(false);
+      setPick("idle");
+    };
+    const onAway = () => {
+      if (pickerOpen.current) pickerShown.current = true;
     };
     const onBack = () => {
-      if (document.visibilityState !== "visible" || !pickerOpen.current) return;
+      if (document.visibilityState !== "visible" || !pickerOpen.current || !pickerShown.current) return;
       clearTimeout(timer);
       timer = setTimeout(() => {
         if (!pickerOpen.current) return;
-        setFetching(true);
+        setPick((m) => (m === "waiting" ? m : "fetching"));
         track("upload_picker_pending");
       }, 1500);
     };
+    const onVisibility = () => (document.visibilityState === "hidden" ? onAway() : onBack());
     el?.addEventListener("cancel", onCancel);
+    window.addEventListener("blur", onAway);
     window.addEventListener("focus", onBack);
-    document.addEventListener("visibilitychange", onBack);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       clearTimeout(timer);
       el?.removeEventListener("cancel", onCancel);
+      window.removeEventListener("blur", onAway);
       window.removeEventListener("focus", onBack);
-      document.removeEventListener("visibilitychange", onBack);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 
   const take = (list: FileList | null, method: "drop" | "picker") => {
     pickerOpen.current = false;
-    setFetching(false);
+    setPick("idle");
     if (list?.length) onFiles(Array.from(list), method);
   };
 
@@ -427,28 +451,44 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
         <p className="drop__sub" style={{ marginTop: 8, opacity: 0.8 }}>
           On your phone, pick it from Downloads, not Google Drive or other cloud apps.
         </p>
-        {fetching && (
+        {pick === "fetching" && (
           <div className="guide__note" role="status" style={{ marginTop: 14 }} onClick={(e) => e.stopPropagation()}>
             <strong style={{ display: "block", color: "var(--cream)", marginBottom: 6 }}>Waiting for your file…</strong>
             If you picked it from Google Drive or another cloud app, your phone downloads the whole ZIP before handing it over. A big export
-            can take minutes, and Choose file won’t respond until it’s done. Faster: download the ZIP to your phone first, then choose it from
-            Downloads.
+            can take minutes. Faster: download the ZIP to your phone first, then choose it from Downloads.
             <div style={{ display: "flex", gap: 10, marginTop: 14, flexWrap: "wrap" }}>
+              <button type="button" className="btn btn--sm" onClick={openFresh}>
+                Choose another file
+              </button>
               <button
                 type="button"
-                className="btn btn--sm"
+                className="btn btn--sm btn--ghost"
                 onClick={() => {
-                  track("upload_picker_restart");
-                  window.location.reload();
+                  setPick("waiting");
+                  track("upload_picker_wait");
                 }}
               >
-                Start over
-              </button>
-              <button type="button" className="btn btn--sm btn--ghost" onClick={() => setFetching(false)}>
                 Keep waiting
               </button>
             </div>
           </div>
+        )}
+        {pick === "stuck" && (
+          <div className="guide__note" role="status" style={{ marginTop: 14 }} onClick={(e) => e.stopPropagation()}>
+            <strong style={{ display: "block", color: "var(--cream)", marginBottom: 6 }}>The file picker didn’t open</strong>
+            Your browser is probably still fetching an earlier file from Google Drive, and it won’t open another picker in this tab, even
+            after a reload. Open the site in a fresh tab and choose the ZIP from Downloads.
+            <div style={{ marginTop: 14 }}>
+              <button type="button" className="btn btn--sm" onClick={openFresh}>
+                Open in a new tab
+              </button>
+            </div>
+          </div>
+        )}
+        {pick === "opened" && (
+          <p className="guide__note" role="status" style={{ marginTop: 14 }} onClick={(e) => e.stopPropagation()}>
+            Opened a fresh tab. Choose your ZIP there from Downloads. You can close this one.
+          </p>
         )}
         {inApp && (
           <p className="guide__note" style={{ marginTop: 14 }} onClick={(e) => e.stopPropagation()}>
@@ -456,28 +496,41 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
           </p>
         )}
         <div className="drop__actions" style={{ marginTop: 22 }}>
-          {/* A native label opens the picker in every browser, with no script in between. */}
-          <label
-            htmlFor="export-file"
-            className="btn"
-            role="button"
-            tabIndex={0}
-            onClick={(e) => {
-              e.stopPropagation();
-              openPicker();
-              track("cta_clicked", { cta: "choose_file", location: "upload" });
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
+          {pick === "waiting" ? (
+            <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 }} onClick={(e) => e.stopPropagation()}>
+              <button type="button" className="btn" disabled aria-busy="true" style={{ opacity: 0.6, cursor: "progress" }}>
+                Waiting for Google Drive…
+              </button>
+              <button type="button" onClick={openFresh} style={{ background: "none", border: 0, color: "var(--cream-2)", textDecoration: "underline", fontSize: 13, cursor: "pointer", padding: 0 }}>
+                Use a different file instead
+              </button>
+            </span>
+          ) : (
+            <>
+            {/* A native label opens the picker in every browser, with no script in between. */}
+            <label
+              htmlFor="export-file"
+              className="btn"
+              role="button"
+              tabIndex={0}
+              onClick={(e) => {
                 e.stopPropagation();
                 openPicker();
-                input.current?.click();
-              }
-            }}
-          >
-            Choose file <Arrow />
-          </label>
+                track("cta_clicked", { cta: "choose_file", location: "upload" });
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  openPicker();
+                  input.current?.click();
+                }
+              }}
+            >
+              Choose file <Arrow />
+            </label>
+            </>
+          )}
           <button
             className="btn btn--ghost"
             onClick={(e) => {
