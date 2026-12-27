@@ -146,7 +146,12 @@ export function App() {
       setError(
         e instanceof IngestError
           ? { message: e.message, hint: e.hint }
-          : { message: "Something went wrong reading this file.", hint: "Try downloading the export again. Nothing was uploaded." },
+          : e instanceof DOMException
+            ? {
+                message: "Your device couldn’t read this file.",
+                hint: "This usually happens when the ZIP is picked from Google Drive or another cloud app. Download it to your phone first, then choose it from Downloads.",
+              }
+            : { message: "Something went wrong reading this file.", hint: "Try downloading the export again. Nothing was uploaded." },
       );
       setStage("landing");
     }

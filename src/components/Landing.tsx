@@ -309,7 +309,47 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
   const [inApp, setInApp] = useState<string | null>(null);
   useEffect(() => setInApp(inAppBrowser()), []);
 
+  // A file picked from Google Drive (or another cloud app) on a phone isn't
+  // handed to the page until the whole file has downloaded, which can take
+  // minutes for a 3 GB export. Meanwhile the browser treats the picker as
+  // still open and ignores new taps on Choose file. Notice that case: the
+  // page is back in view, no file arrived, and the picker wasn't cancelled.
+  const pickerOpen = useRef(false);
+  const [fetching, setFetching] = useState(false);
+  const openPicker = () => {
+    pickerOpen.current = true;
+    setFetching(false);
+  };
+  useEffect(() => {
+    const el = input.current;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onCancel = () => {
+      pickerOpen.current = false;
+      setFetching(false);
+    };
+    const onBack = () => {
+      if (document.visibilityState !== "visible" || !pickerOpen.current) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!pickerOpen.current) return;
+        setFetching(true);
+        track("upload_picker_pending");
+      }, 1500);
+    };
+    el?.addEventListener("cancel", onCancel);
+    window.addEventListener("focus", onBack);
+    document.addEventListener("visibilitychange", onBack);
+    return () => {
+      clearTimeout(timer);
+      el?.removeEventListener("cancel", onCancel);
+      window.removeEventListener("focus", onBack);
+      document.removeEventListener("visibilitychange", onBack);
+    };
+  }, []);
+
   const take = (list: FileList | null, method: "drop" | "picker") => {
+    pickerOpen.current = false;
+    setFetching(false);
     if (list?.length) onFiles(Array.from(list), method);
   };
 
@@ -321,12 +361,14 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
       aria-label="Upload your Instagram export ZIP"
       onClick={(e) => {
         // The label and the input open the picker themselves; don't open it twice.
-        if ((e.target as HTMLElement).closest("label, input")) return;
+        if ((e.target as HTMLElement).closest("label, input, button")) return;
+        openPicker();
         input.current?.click();
       }}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
+          openPicker();
           input.current?.click();
         }
       }}
@@ -385,6 +427,29 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
         <p className="drop__sub" style={{ marginTop: 8, opacity: 0.8 }}>
           On your phone, pick it from Downloads, not Google Drive or other cloud apps.
         </p>
+        {fetching && (
+          <div className="guide__note" role="status" style={{ marginTop: 14 }} onClick={(e) => e.stopPropagation()}>
+            <strong style={{ display: "block", color: "var(--cream)", marginBottom: 6 }}>Waiting for your file…</strong>
+            If you picked it from Google Drive or another cloud app, your phone downloads the whole ZIP before handing it over. A big export
+            can take minutes, and Choose file won’t respond until it’s done. Faster: download the ZIP to your phone first, then choose it from
+            Downloads.
+            <div style={{ display: "flex", gap: 10, marginTop: 14, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="btn btn--sm"
+                onClick={() => {
+                  track("upload_picker_restart");
+                  window.location.reload();
+                }}
+              >
+                Start over
+              </button>
+              <button type="button" className="btn btn--sm btn--ghost" onClick={() => setFetching(false)}>
+                Keep waiting
+              </button>
+            </div>
+          </div>
+        )}
         {inApp && (
           <p className="guide__note" style={{ marginTop: 14 }} onClick={(e) => e.stopPropagation()}>
             You’re in {inApp}’s browser. If the file picker doesn’t open, or saving cards doesn’t work, {IN_APP_HINT.charAt(0).toLowerCase() + IN_APP_HINT.slice(1)}
@@ -399,12 +464,14 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
             tabIndex={0}
             onClick={(e) => {
               e.stopPropagation();
+              openPicker();
               track("cta_clicked", { cta: "choose_file", location: "upload" });
             }}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
                 e.stopPropagation();
+                openPicker();
                 input.current?.click();
               }
             }}

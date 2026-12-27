@@ -85,6 +85,8 @@ function zipHint(code: ZipError["code"]): string {
       return "Downloads sometimes stop early. Re-download the ZIP from the link in Meta’s email.";
     case "encrypted":
       return "Password-protected archives aren’t supported. Re-download the original export.";
+    case "unreadable":
+      return "This usually happens when the ZIP is picked from Google Drive or another cloud app. Download it to your phone first, then choose it from Downloads.";
     default:
       return "Try downloading the export again. If it keeps failing, request a fresh export.";
   }
@@ -173,6 +175,8 @@ export async function ingestFiles(
       data = JSON.parse(decoder.decode(bytes));
       parsedFiles++;
     } catch (e) {
+      // The device stopped letting us read the file: fail clearly, don't skip quietly.
+      if (e instanceof ZipError && e.code === "unreadable") throw new IngestError(e.message, zipHint(e.code));
       warnings.push({
         file: file.path,
         message: e instanceof ZipError ? e.message : "Skipped: the file isn’t valid JSON.",

@@ -20,7 +20,7 @@ export interface ZipEntry {
 export class ZipError extends Error {
   constructor(
     message: string,
-    public code: "not-zip" | "truncated" | "encrypted" | "unsupported" | "corrupt",
+    public code: "not-zip" | "truncated" | "encrypted" | "unsupported" | "corrupt" | "unreadable",
   ) {
     super(message);
   }
@@ -32,9 +32,21 @@ const SIG_EOCD64 = 0x06064b50;
 const SIG_CENTRAL = 0x02014b50;
 const SIG_LOCAL = 0x04034b50;
 
+/**
+ * Reads part of the file. A browser can refuse (NotReadableError and friends)
+ * when the file isn't really on the device, e.g. a ZIP picked from Google
+ * Drive on a phone; report that clearly instead of as a generic failure.
+ */
+async function readSlice(blob: Blob, start: number, end: number): Promise<ArrayBuffer> {
+  try {
+    return await blob.slice(start, end).arrayBuffer();
+  } catch (e) {
+    throw new ZipError(`Your device couldn’t read this file${e instanceof Error && e.name ? ` (${e.name})` : ""}.`, "unreadable");
+  }
+}
+
 async function readBytes(blob: Blob, start: number, end: number): Promise<DataView> {
-  const buf = await blob.slice(start, end).arrayBuffer();
-  return new DataView(buf);
+  return new DataView(await readSlice(blob, start, end));
 }
 
 function u64(view: DataView, offset: number): number {
@@ -155,7 +167,7 @@ export async function readZipEntry(blob: Blob, entry: ZipEntry): Promise<Uint8Ar
   }
   const dataStart = entry.localHeaderOffset + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
   const raw = new Uint8Array(
-    await blob.slice(dataStart, dataStart + entry.compressedSize).arrayBuffer(),
+    await readSlice(blob, dataStart, dataStart + entry.compressedSize),
   );
   if (raw.byteLength !== entry.compressedSize) {
     throw new ZipError(`“${entry.name}” is truncated.`, "truncated");

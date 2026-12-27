@@ -91,5 +91,6 @@ export function uploadErrorReason(message: string, hint = ""): string {
   if (m.includes("no timestamped activity")) return "no_activity";
   if (m.includes("couldn’t find any data files")) return "no_data_files";
   if (m.includes("no file selected")) return "no_file";
+  if (m.includes("couldn’t read this file")) return "unreadable";
   return "other";
 }
