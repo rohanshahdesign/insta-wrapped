@@ -382,6 +382,9 @@ function Dropzone({ onFiles, onDemo, error, notice }: LandingProps) {
         <p className="drop__sub">
           The ZIP file from “Export your information”, set to JSON. Got more than one file? Drop them all at once.
         </p>
+        <p className="drop__sub" style={{ marginTop: 8, opacity: 0.8 }}>
+          On your phone, pick it from Downloads, not Google Drive or other cloud apps.
+        </p>
         {inApp && (
           <p className="guide__note" style={{ marginTop: 14 }} onClick={(e) => e.stopPropagation()}>
             You’re in {inApp}’s browser. If the file picker doesn’t open, or saving cards doesn’t work, {IN_APP_HINT.charAt(0).toLowerCase() + IN_APP_HINT.slice(1)}

@@ -69,7 +69,22 @@ export function App() {
     return dms.length;
   }, [parsed]);
 
+  // Each upload gets a run id. A file picked from a cloud app (Google Drive)
+  // can block the first read until the whole file has downloaded; if the user
+  // gives up and picks another file, the old run's late result is ignored.
+  const runRef = useRef(0);
+  const cancelProcessing = useCallback(() => {
+    runRef.current++;
+    track("upload_cancelled", { stage: "opening" });
+    setProgress(null);
+    setError(null);
+    setNotice("Stopped. Pick the ZIP from your phone’s Downloads (not Google Drive) and it opens in seconds.");
+    setStage("landing");
+    window.scrollTo({ top: 0 });
+  }, []);
+
   const handleFiles = useCallback(async (files: File[], method: "drop" | "picker" | "demo" = "picker") => {
+    const run = ++runRef.current;
     filesRef.current = files;
     const isDemo = method === "demo";
     setContext({ is_demo: isDemo });
@@ -82,7 +97,10 @@ export function App() {
     setProgress(null);
     window.scrollTo({ top: 0 });
     try {
-      const result = await ingestFiles(files, setProgress);
+      const result = await ingestFiles(files, (p) => {
+        if (runRef.current === run) setProgress(p);
+      });
+      if (runRef.current !== run) return;
       const tz = browserTimeZone();
       const years = availableYears(result, tz);
       const nowYear = new Date().getFullYear();
@@ -119,6 +137,7 @@ export function App() {
         username_detected: !!result.ownerGuess,
       });
     } catch (e) {
+      if (runRef.current !== run) return;
       track("upload_failed", {
         method,
         seconds: Math.round((performance.now() - t0) / 1000),
@@ -214,7 +233,7 @@ export function App() {
           transition={{ duration: 0.5, ease: EASE }}
         >
           {stage === "landing" && <Landing onFiles={handleFiles} onDemo={handleDemo} error={error} notice={notice} />}
-          {stage === "processing" && <Processing progress={progress} />}
+          {stage === "processing" && <Processing progress={progress} files={filesRef.current} onCancel={cancelProcessing} />}
           {stage === "coverage" && parsed && settings && (
             <Coverage
               parsed={parsed}

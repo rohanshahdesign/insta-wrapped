@@ -1,6 +1,8 @@
 "use client";
 
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useState } from "react";
+import { track } from "@/lib/analytics";
 import type { IngestProgress } from "@/lib/ingest";
 import { ShaderField } from "./ShaderField";
 
@@ -11,8 +13,35 @@ const PHASE: Record<IngestProgress["phase"], string> = {
   done: "Printing your recap",
 };
 
-export function Processing({ progress }: { progress: IngestProgress | null }) {
+/** A local file opens in well under a second; this long on the first read means the bytes aren't on the device yet. */
+const STALL_MS = 4000;
+
+function fmtSize(bytes: number) {
+  return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
+}
+
+export function Processing({ progress, files = [], onCancel }: { progress: IngestProgress | null; files?: File[]; onCancel?: () => void }) {
   const pct = progress && progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
+  const totalBytes = files.reduce((a, f) => a + f.size, 0);
+  const fileLabel = files.length ? `${files.length === 1 ? files[0].name : `${files.length} files`} · ${fmtSize(totalBytes)}` : "";
+  // Still on the very first read (the ZIP's index)? A file picked from Google
+  // Drive or another cloud app blocks here until the whole file has downloaded,
+  // and the browser shows no progress for that download.
+  const opening = !progress || (progress.phase === "reading" && progress.done === 0);
+  const [stalled, setStalled] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    if (!opening) {
+      setStalled(false);
+      return;
+    }
+    const t = setTimeout(() => {
+      setStalled(true);
+      track("upload_stalled", { size_gb: Math.round(totalBytes / 1e8) / 10 });
+    }, STALL_MS);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opening]);
   return (
     <section className="processing" aria-live="polite" aria-busy="true">
       <div style={{ position: "absolute", inset: 0, opacity: 0.55 }} aria-hidden>
@@ -42,7 +71,38 @@ export function Processing({ progress }: { progress: IngestProgress | null }) {
         <div className="processing__bar">
           <div style={{ width: `${Math.max(4, pct)}%` }} />
         </div>
-        <div className="processing__label">{progress?.label ?? " "}</div>
+        <div className="processing__label">{opening && fileLabel ? fileLabel : (progress?.label ?? " ")}</div>
+        <AnimatePresence>
+          {stalled && opening && !waiting && (
+            <motion.div
+              className="guide__note"
+              role="status"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              style={{ maxWidth: 440, margin: "24px auto 0", textAlign: "left" }}
+            >
+              <strong style={{ display: "block", color: "var(--cream)", marginBottom: 6 }}>Still opening your file…</strong>
+              If you picked it from Google Drive or another cloud app, your phone is downloading all {fmtSize(totalBytes)} first. That can take a
+              long time or fail. Faster: download the ZIP to your phone, then choose it from Downloads.
+              <div style={{ display: "flex", gap: 10, marginTop: 14, flexWrap: "wrap" }}>
+                <button type="button" className="btn btn--sm" onClick={() => onCancel?.()}>
+                  Choose another file
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--sm btn--ghost"
+                  onClick={() => {
+                    setWaiting(true);
+                    track("upload_stall_wait");
+                  }}
+                >
+                  Keep waiting
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
         <p style={{ color: "var(--cream-3)", fontSize: 14, maxWidth: 380, margin: "28px auto 0" }}>
           Everything happens on this device. Photos, videos and messages are skipped without being opened.
         </p>
